@@ -22,9 +22,33 @@ const SECRET_TTL_SECONDS = 60 * 60 * 24 * 180; // Apple's max is ~6 months
 /** Expo Go signs Apple id-tokens for its own bundle ID, not ours. */
 const EXPO_GO_BUNDLE_ID = "host.exp.Exponent";
 
+/**
+ * Accepts the .p8 contents however a hosting dashboard stored them: with real
+ * newlines, with literal "\n" escapes, wrapped in quotes, or with CRLF endings.
+ */
+function normalizePem(raw: string): string {
+  let pem = raw.trim();
+  if (
+    (pem.startsWith('"') && pem.endsWith('"')) ||
+    (pem.startsWith("'") && pem.endsWith("'"))
+  ) {
+    pem = pem.slice(1, -1).trim();
+  }
+  return pem.replace(/\\r\\n|\\n/g, "\n").replace(/\r\n/g, "\n");
+}
+
 function readPrivateKey(): string | null {
   const inline = process.env.APPLE_PRIVATE_KEY;
-  if (inline) return inline.replace(/\\n/g, "\n");
+  if (inline) {
+    const pem = normalizePem(inline);
+    if (!pem.includes("BEGIN PRIVATE KEY")) {
+      console.error(
+        "[auth] APPLE_PRIVATE_KEY must be the full .p8 contents including the -----BEGIN PRIVATE KEY----- and -----END PRIVATE KEY----- lines; Apple sign-in disabled.",
+      );
+      return null;
+    }
+    return pem;
+  }
   const path = process.env.APPLE_PRIVATE_KEY_PATH;
   if (!path) return null;
   try {
@@ -75,11 +99,26 @@ export type AppleProviderConfig = {
 
 /** Returns the Better Auth `apple` provider options, or null when not configured. */
 export function getAppleProviderConfig(): AppleProviderConfig | null {
-  const teamId = process.env.APPLE_TEAM_ID;
-  const keyId = process.env.APPLE_KEY_ID;
-  const clientId = process.env.APPLE_CLIENT_ID;
-  const bundleId = process.env.APPLE_APP_BUNDLE_IDENTIFIER;
-  if (!teamId || !keyId || !clientId || !bundleId) return null;
+  const env = (name: string) => process.env[name]?.trim().replace(/^["']|["']$/g, "") || undefined;
+  const teamId = env("APPLE_TEAM_ID");
+  const keyId = env("APPLE_KEY_ID");
+  const clientId = env("APPLE_CLIENT_ID");
+  const bundleId = env("APPLE_APP_BUNDLE_IDENTIFIER");
+  const hasKey = !!(process.env.APPLE_PRIVATE_KEY || process.env.APPLE_PRIVATE_KEY_PATH);
+
+  const missing = [
+    !teamId && "APPLE_TEAM_ID",
+    !keyId && "APPLE_KEY_ID",
+    !clientId && "APPLE_CLIENT_ID",
+    !bundleId && "APPLE_APP_BUNDLE_IDENTIFIER",
+    !hasKey && "APPLE_PRIVATE_KEY (or APPLE_PRIVATE_KEY_PATH locally)",
+  ].filter(Boolean);
+  if (missing.length === 5) return null; // Apple not set up at all: stay quiet
+  if (missing.length) {
+    console.error(`[auth] Apple sign-in disabled: missing ${missing.join(", ")}.`);
+    return null;
+  }
+  if (!teamId || !keyId || !clientId || !bundleId) return null; // narrows types
 
   const privateKey = readPrivateKey();
   if (!privateKey) return null;
@@ -94,10 +133,19 @@ export function getAppleProviderConfig(): AppleProviderConfig | null {
     return null;
   }
 
-  // Native iOS tokens carry the bundle ID as `aud`; web-flow tokens carry the
-  // Services ID. Accept Expo Go's bundle ID only outside production.
-  const audience = [bundleId, clientId];
-  if (process.env.NODE_ENV !== "production") audience.push(EXPO_GO_BUNDLE_ID);
+  // Native iOS tokens carry the app's bundle ID as `aud`; web-flow tokens carry
+  // the Services ID. Expo Go signs tokens for ITS bundle ID, so testing Apple
+  // sign-in from Expo Go needs that audience too: on by default in development,
+  // opt-in in production via APPLE_ALLOW_EXPO_GO=true (remove before launch —
+  // it lets any Expo Go project's Apple token sign in here).
+  const audience = Array.from(new Set([bundleId, clientId]));
+  const allowExpoGo =
+    process.env.NODE_ENV !== "production" || env("APPLE_ALLOW_EXPO_GO") === "true";
+  if (allowExpoGo) audience.push(EXPO_GO_BUNDLE_ID);
+
+  console.info(
+    `[auth] Apple sign-in enabled (key source: ${process.env.APPLE_PRIVATE_KEY ? "APPLE_PRIVATE_KEY" : "APPLE_PRIVATE_KEY_PATH"}; Expo Go tokens ${allowExpoGo ? "accepted" : "rejected"}).`,
+  );
 
   return { clientId, clientSecret, appBundleIdentifier: bundleId, audience };
 }

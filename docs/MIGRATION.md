@@ -36,7 +36,7 @@ backend for **both** web and mobile, exactly like `strath-mobile/backend/strath-
 - `(auth)/sign-in.tsx`: email + password sign in / sign up toggle, plus "Continue with Google" (`authClient.signIn.social({ provider:"google", callbackURL:"/" })`).
 - `(app)/_layout.tsx` gate uses `authClient.useSession()`.
 - Port `PapersSearchScreen` + `PaperScreen` from Convex hooks to react-query + `src/lib/api.ts`; keep UI. Infinite list for recent papers (cursor).
-- `app.json`: `scheme` → `myexambank`, `name`/`slug` → `MyExamBank`.
+- `app.json`: `scheme` → `myexambank`, `name`/`slug` → `MyExamHub`.
 - Env: `EXPO_PUBLIC_API_URL` (dev: `http://<laptop LAN IP>:3000` — Expo Go on a phone cannot reach `localhost`).
 
 ### C. Web UI — owns `apps/web/src/app/**` **except** `src/app/api/**`, plus `apps/web/src/components/**`

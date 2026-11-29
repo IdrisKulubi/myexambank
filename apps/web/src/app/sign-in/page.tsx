@@ -3,7 +3,7 @@ import Header from "@/components/Header";
 import SignInForm from "@/components/auth/SignInForm";
 
 export const metadata: Metadata = {
-  title: "Sign in — MyExamBank",
+  title: "Sign in — MyExamHub",
 };
 
 export default async function SignInPage({

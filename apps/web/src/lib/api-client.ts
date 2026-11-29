@@ -1,4 +1,4 @@
-// Typed fetch helpers for the MyExamBank API contract (see docs/MIGRATION.md).
+// Typed fetch helpers for the MyExamHub API contract (see docs/MIGRATION.md).
 // Browser-only: requests go to the same origin with the Better Auth cookie.
 
 export type Paper = {

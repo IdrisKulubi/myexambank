@@ -1,4 +1,4 @@
-# MyExamBank
+# MyExamHub
 
 Every Strathmore past paper, searchable — on the web and on your phone.
 
@@ -86,7 +86,11 @@ Papers come from SU+ (`su-plus.strathmore.edu`, DSpace 7).
 ## Deploying
 
 Deploy `apps/web` to Vercel (root directory `apps/web`) with the env vars above, setting
-`BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` to the production URL. Run `db:migrate` against the
+`BETTER_AUTH_URL` / `NEXT_PUBLIC_APP_URL` to the production URL. The canonical URL is
+`https://www.myexamhub.app` (the bare `myexamhub.app` redirects to `www`). Use the `www` address everywhere:
+env vars, Google redirect URI (`/api/auth/callback/google`), Apple Return URL (`/api/auth/callback/apple`),
+and the phone app's `EXPO_PUBLIC_API_URL` — mobile `fetch` drops the `Authorization` header when a request
+is redirected across origins, so the app must never be pointed at the bare domain. Run `db:migrate` against the
 production database before the first deploy. Point the mobile app's `EXPO_PUBLIC_API_URL`
 at the production URL for release builds.
 

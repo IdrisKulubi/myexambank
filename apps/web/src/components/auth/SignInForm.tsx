@@ -224,7 +224,7 @@ export default function SignInForm({ initialMode }: { initialMode: Mode }) {
       </form>
 
       <p className="mt-6 text-center text-sm text-gray-600">
-        {isSignUp ? "Already have an account?" : "New to MyExamBank?"}{" "}
+        {isSignUp ? "Already have an account?" : "New to MyExamHub?"}{" "}
         <button
           type="button"
           onClick={toggleMode}

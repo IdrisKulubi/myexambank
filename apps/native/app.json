@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "MyExamBank",
-    "slug": "MyExamBank",
+    "name": "MyExamHub",
+    "slug": "MyExamHub",
     "scheme": "myexambank",
     "version": "1.0.0",
     "orientation": "portrait",

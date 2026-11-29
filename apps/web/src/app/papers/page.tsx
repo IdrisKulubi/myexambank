@@ -4,7 +4,7 @@ import PapersBrowser from "@/components/papers/PapersBrowser";
 import RequireSession from "@/components/papers/RequireSession";
 
 export const metadata: Metadata = {
-  title: "Papers — MyExamBank",
+  title: "Papers — MyExamHub",
 };
 
 export default function PapersPage() {

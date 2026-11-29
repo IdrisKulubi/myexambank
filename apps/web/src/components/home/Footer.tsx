@@ -38,7 +38,7 @@ const Footer = () => {
               Past exams and CATs by course code or name, ready to open.
             </p>
             <p className="text-gray-600 font-inter text-base not-italic font-normal leading-6">
-              © {new Date().getFullYear()} MyExamBank. All rights reserved.
+              © {new Date().getFullYear()} MyExamHub. All rights reserved.
             </p>
           </div>
         </div>
@@ -60,7 +60,7 @@ const Footer = () => {
           </div>
         </div>
         <p className="text-[#667085] font-inter text-center text-base not-italic font-light leading-[18px] py-11">
-          © {new Date().getFullYear()} MyExamBank. All rights reserved. <br />
+          © {new Date().getFullYear()} MyExamHub. All rights reserved. <br />
           <span className="mt-1">Built for Strathmore students</span>
         </p>
       </div>

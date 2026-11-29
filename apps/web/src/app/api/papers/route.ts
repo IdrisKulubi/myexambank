@@ -1,0 +1,57 @@
+import { and, asc, eq, gt, isNull, lt, or, sql, type SQL } from "drizzle-orm";
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { papers } from "@/db/schema";
+import { db } from "@/lib/db";
+import { badRequest, isUuid } from "@/lib/http";
+import { decodeCursor, encodeCursor, paperColumns, toPaper } from "@/lib/papers";
+import { requireSession } from "@/lib/session";
+
+export const dynamic = "force-dynamic";
+
+const querySchema = z.object({
+  cursor: z.string().max(500).optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+});
+
+export async function GET(req: Request) {
+  const g = await requireSession(req);
+  if (!g.ok) return g.response;
+
+  const sp = new URL(req.url).searchParams;
+  const parsed = querySchema.safeParse({
+    cursor: sp.get("cursor") || undefined,
+    limit: sp.get("limit") || undefined,
+  });
+  if (!parsed.success) return badRequest(parsed.error);
+  const { cursor: rawCursor, limit } = parsed.data;
+
+  let where: SQL | undefined;
+  if (rawCursor) {
+    const c = decodeCursor(rawCursor);
+    if (!c || !isUuid(c.id)) return badRequest("Invalid cursor");
+    // Order is (year DESC NULLS LAST, id ASC); fetch rows strictly after the cursor.
+    where =
+      c.y === null
+        ? and(isNull(papers.year), gt(papers.id, c.id))
+        : or(
+            lt(papers.year, c.y),
+            and(eq(papers.year, c.y), gt(papers.id, c.id)),
+            isNull(papers.year),
+          );
+  }
+
+  const rows = await db
+    .select(paperColumns)
+    .from(papers)
+    .where(where)
+    .orderBy(sql`${papers.year} desc nulls last`, asc(papers.id))
+    .limit(limit + 1);
+
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  const nextCursor =
+    rows.length > limit && last ? encodeCursor({ y: last.year, id: last.id }) : null;
+
+  return NextResponse.json({ papers: page.map(toPaper), nextCursor });
+}

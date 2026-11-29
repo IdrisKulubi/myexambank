@@ -1,0 +1,212 @@
+import { API_URL, authClient } from "./auth-client";
+import type { Me, Paper, PaperKind } from "./types";
+
+/** Non-2xx response from our API. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly body: unknown;
+
+  constructor(status: number, message: string, body: unknown) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
+  }
+}
+
+/** fetch itself failed (offline, DNS, wrong LAN IP, timeout). Never signs the user out. */
+export class NetworkError extends Error {
+  constructor(message = "Network request failed") {
+    super(message);
+    this.name = "NetworkError";
+  }
+}
+
+export function isApiError(e: unknown): e is ApiError {
+  return e instanceof ApiError;
+}
+
+/** Better Auth signs its cookie as "<db token>.<signature>"; the Bearer fallback wants the raw DB token. */
+function normalizeSessionToken(token: string | null | undefined): string | null {
+  if (!token) return null;
+  let raw = token;
+  try {
+    raw = decodeURIComponent(token);
+  } catch {
+    // not URI-encoded
+  }
+  return raw.split(".")[0] || null;
+}
+
+/**
+ * Reads the session token from the cookie jar that @better-auth/expo keeps in
+ * SecureStore (key `myexambank_cookie`). In @better-auth/expo 1.7.x
+ * `authClient.getCookie()` is async and returns a Cookie header string such as
+ * "better-auth.session_token=<token>.<sig>; ..." with expired cookies dropped
+ * ("" when signed out).
+ */
+export async function getSessionToken(): Promise<string | null> {
+  const header = await authClient.getCookie();
+  if (!header) return null;
+  for (const part of header.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq === -1) continue;
+    const name = part.slice(0, eq).trim();
+    if (!name.endsWith("session_token")) continue;
+    const token = normalizeSessionToken(part.slice(eq + 1).trim());
+    if (token) return token;
+  }
+  return null;
+}
+
+let signingOut = false;
+async function handleUnauthorized() {
+  if (signingOut) return;
+  signingOut = true;
+  try {
+    // Clears the local cookie/session cache; useSession() then re-renders and the
+    // (app) layout redirects to /sign-in.
+    await authClient.signOut();
+  } catch {
+    // Already invalid / offline — the local store is cleared either way.
+  } finally {
+    signingOut = false;
+  }
+}
+
+type ApiInit = Omit<RequestInit, "body"> & { body?: unknown; timeoutMs?: number };
+
+export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> {
+  const { body, headers, timeoutMs = 20_000, ...rest } = init;
+  const finalHeaders: Record<string, string> = {
+    Accept: "application/json",
+    ...(headers as Record<string, string> | undefined),
+  };
+  if (body !== undefined) finalHeaders["Content-Type"] = "application/json";
+
+  const token = await getSessionToken();
+  if (token) finalHeaders.Authorization = `Bearer ${token}`;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...rest,
+      headers: finalHeaders,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: rest.signal ?? controller.signal,
+    });
+  } catch (e) {
+    throw new NetworkError(
+      (e as Error)?.name === "AbortError"
+        ? "Request timed out"
+        : e instanceof Error
+          ? e.message
+          : "Network request failed",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+
+  const text = await res.text();
+  let parsed: unknown = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = text;
+    }
+  }
+
+  if (res.ok) return parsed as T;
+
+  if (res.status === 401) void handleUnauthorized();
+
+  const message =
+    parsed && typeof parsed === "object" && "error" in parsed
+      ? String((parsed as { error: unknown }).error)
+      : `Request failed with status ${res.status}`;
+  throw new ApiError(res.status, message, parsed);
+}
+
+function qs(params: Record<string, string | number | null | undefined>) {
+  const search = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v !== undefined && v !== null && v !== "") search.set(k, String(v));
+  }
+  const s = search.toString();
+  return s ? `?${s}` : "";
+}
+
+// ---- Contract endpoints (docs/MIGRATION.md) ----
+
+export async function getMe(): Promise<Me> {
+  const { user } = await apiFetch<{ user: Me }>("/api/me");
+  return user;
+}
+
+export function listPapers(cursor?: string | null, limit = 30) {
+  return apiFetch<{ papers: Paper[]; nextCursor: string | null }>(
+    `/api/papers${qs({ cursor, limit })}`,
+  );
+}
+
+export type SearchParams = {
+  q: string;
+  prefix?: string;
+  year?: number;
+  kind?: PaperKind;
+  limit?: number;
+};
+
+export async function searchPapers({ q, prefix, year, kind, limit }: SearchParams) {
+  const { papers } = await apiFetch<{ papers: Paper[] }>(
+    `/api/papers/search${qs({ q, prefix, year, kind, limit })}`,
+  );
+  return papers;
+}
+
+export async function papersByCourse(code: string) {
+  const { papers } = await apiFetch<{ papers: Paper[] }>(
+    `/api/papers/by-course${qs({ code })}`,
+  );
+  return papers;
+}
+
+export async function getPaper(id: string) {
+  const { paper } = await apiFetch<{ paper: Paper }>(`/api/papers/${encodeURIComponent(id)}`);
+  return paper;
+}
+
+export function getDownloadUrl(id: string) {
+  return apiFetch<{ url: string; expiresIn: number }>(
+    `/api/papers/${encodeURIComponent(id)}/download`,
+    { method: "POST" },
+  );
+}
+
+export function presignUpload(input: { fileName: string; contentType: string }) {
+  return apiFetch<{ url: string; key: string }>("/api/uploads/presign", {
+    method: "POST",
+    body: input,
+  });
+}
+
+export type CreateUploadInput = {
+  key: string;
+  fileName: string;
+  courseCode: string;
+  courseName: string;
+  year: number;
+  month?: string;
+  kind: PaperKind;
+};
+
+export async function createUpload(input: CreateUploadInput) {
+  const { paper } = await apiFetch<{ paper: Paper }>("/api/uploads", {
+    method: "POST",
+    body: input,
+  });
+  return paper;
+}

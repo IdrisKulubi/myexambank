@@ -18,6 +18,17 @@
 
   /* Calm entrance: ease-out, no overshoot. Used only with motion-safe: */
   --animate-rise: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-row: rise 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-blink: blink 900ms ease-in-out infinite;
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
   @keyframes rise {
     from {
       opacity: 0;

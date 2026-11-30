@@ -22,9 +22,12 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { authClient, signIn } from "../lib/auth-client";
+import { LIBRARY_TOTALS } from "../lib/demo-papers";
+import LiveSearchDemo from "../components/LiveSearchDemo";
 
 /*
  * Sign-in: Google or Apple only (one screen covers sign-in and sign-up).
+ * Hero: LiveSearchDemo — the app demonstrating itself ("show, don't tell").
  * Design notes (apple-design skill):
  *  - Restraint: one purpose, two actions, nothing else competing.
  *  - System font (SF Pro on iOS) with size-specific tracking: tight on the
@@ -35,7 +38,6 @@ import { authClient, signIn } from "../lib/auth-client";
  *  - Reduced Motion: entrance animations and press scaling are skipped.
  */
 
-const BRAND = "#0D87E1";
 const INK = "#1D1D1F"; // Apple's near-black for text
 const SECONDARY = "#6E6E73"; // Apple's secondary label gray
 const HAIRLINE = "rgba(0,0,0,0.12)";
@@ -88,56 +90,6 @@ function PressScale({
     >
       <Animated.View style={[style, animated, disabled && styles.disabled]}>{children}</Animated.View>
     </Pressable>
-  );
-}
-
-/**
- * Illustrative paper card in an iOS-notification-style stack: one legible card
- * in front, two empty cards peeking out beneath it for depth.
- */
-const SAMPLE_PAPERS = [
-  { code: "BCM 2206", name: "Financial Management II", sitting: "May 2026" },
-  { code: "CNS 3105", name: "Network Security", sitting: "April 2026" },
-  { code: "BEE 3102", name: "Electromagnetic Fields", sitting: "July 2023" },
-];
-
-function PaperStack() {
-  const reducedMotion = useReducedMotion();
-  return (
-    <View style={styles.stack} accessible={false} importantForAccessibility="no-hide-descendants">
-      {SAMPLE_PAPERS.map((p, i) => {
-        // Back cards peek out below the front one: lower, narrower, lighter, empty.
-        const depth = SAMPLE_PAPERS.length - 1 - i; // 0 = front
-        return (
-          <Animated.View
-            key={p.code}
-            entering={reducedMotion ? undefined : FadeInDown.duration(500).delay(120 + i * 90)}
-            style={[
-              styles.card,
-              {
-                top: depth * 10,
-                transform: [{ scaleX: 1 - depth * 0.05 }],
-                opacity: depth === 0 ? 1 : 1 - depth * 0.25,
-                zIndex: i,
-              },
-            ]}
-          >
-            <View style={[styles.cardContent, depth > 0 && styles.hidden]}>
-            <View style={styles.cardIcon}>
-              <Feather name="file-text" size={18} color={BRAND} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.cardCode}>{p.code}</Text>
-              <Text style={styles.cardName} numberOfLines={1}>
-                {p.name}
-              </Text>
-            </View>
-            <Text style={styles.cardSitting}>{p.sitting}</Text>
-            </View>
-          </Animated.View>
-        );
-      })}
-    </View>
   );
 }
 
@@ -282,14 +234,17 @@ export default function SignInScreen() {
           <Text style={styles.brandName}>MyExamHub</Text>
         </Animated.View>
 
-        <PaperStack />
+        <View style={styles.demo}>
+          <LiveSearchDemo />
+        </View>
 
         <Animated.View entering={reducedMotion ? undefined : FadeInDown.duration(450).delay(380)}>
           <Text maxFontSizeMultiplier={1.3} style={styles.headline}>
-            Every past paper.{"\n"}One search.
+            Type a course.{"\n"}Get every sitting.
           </Text>
           <Text maxFontSizeMultiplier={1.4} style={styles.subtitle}>
-            Find past exams and CATs by course code or name, and open them in seconds.
+            Past exams and CATs from {LIBRARY_TOTALS.courses.toLocaleString()} courses, opened in
+            seconds.
           </Text>
         </Animated.View>
       </View>
@@ -340,36 +295,7 @@ const styles = StyleSheet.create({
   brandMark: { width: 28, height: 28, borderRadius: 7, resizeMode: "contain" },
   brandName: { fontSize: 17, fontWeight: "600", color: INK, letterSpacing: -0.2 },
 
-  stack: { height: 92, marginTop: 40, marginBottom: 36 },
-  card: {
-    position: "absolute",
-    left: 0,
-    right: 0,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: HAIRLINE,
-    shadowColor: "#000",
-    shadowOpacity: 0.08,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 3,
-  },
-  cardContent: { flexDirection: "row", alignItems: "center", gap: 12 },
-  hidden: { opacity: 0 },
-  cardIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(13,135,225,0.10)",
-  },
-  cardCode: { fontSize: 13, fontWeight: "600", color: BRAND, letterSpacing: 0.1 },
-  cardName: { fontSize: 15, fontWeight: "600", color: INK, marginTop: 1 },
-  cardSitting: { fontSize: 13, color: SECONDARY },
+  demo: { marginTop: 28, marginBottom: 8 },
 
   headline: {
     fontSize: 34,

@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { signIn, useSession } from "@/lib/auth-client";
+import { LIBRARY_TOTALS } from "@/lib/demo-papers";
+import LiveSearchDemo from "./LiveSearchDemo";
 
 /*
  * Sign-in: Google or Apple only — one "Continue" covers new and returning users.
+ * Hero: LiveSearchDemo — the product demonstrating itself ("show, don't tell").
  * Design (apple-design skill): restraint (one purpose, two actions), system font
  * with size-specific tracking, instant press feedback (scale on :active, 100ms
  * ease-out), calm motion-safe entrance, reduced-motion respected.
@@ -54,56 +57,6 @@ function Spinner({ light }: { light?: boolean }) {
         light ? "border-white/30 border-t-white" : "border-black/15 border-t-black/70"
       }`}
     />
-  );
-}
-
-const SAMPLE_PAPERS = [
-  { code: "BCM 2206", name: "Financial Management II", sitting: "May 2026" },
-  { code: "CNS 3105", name: "Network Security", sitting: "April 2026" },
-  { code: "BEE 3102", name: "Electromagnetic Fields", sitting: "July 2023" },
-];
-
-/**
- * Illustrative paper card in an iOS-notification-style stack: one legible card
- * in front, two empty cards peeking out beneath it for depth.
- */
-function PaperStack() {
-  return (
-    <div aria-hidden="true" className="relative h-[92px]">
-      {SAMPLE_PAPERS.map((p, i) => {
-        const depth = SAMPLE_PAPERS.length - 1 - i; // 0 = front
-        return (
-          <div
-            key={p.code}
-            className="absolute inset-x-0 top-0 motion-safe:animate-rise"
-            style={{ zIndex: i, animationDelay: `${120 + i * 90}ms` }}
-          >
-            <div
-              className="flex items-center gap-3 rounded-[18px] border border-black/[0.08] bg-white px-4 py-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.07)]"
-              style={{
-                transform: `translateY(${depth * 10}px) scale(${1 - depth * 0.05})`,
-                transformOrigin: "bottom center",
-                opacity: depth === 0 ? 1 : 1 - depth * 0.25,
-              }}
-            >
-              <span className={`contents ${depth === 0 ? "" : "invisible"}`}>
-              <span className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-[10px] bg-primary/10 text-primary">
-                <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
-                </svg>
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[13px] font-semibold tracking-[0.01em] text-primary">{p.code}</span>
-                <span className="block truncate text-[15px] font-semibold text-[#1d1d1f]">{p.name}</span>
-              </span>
-              <span className="text-[13px] text-[#6e6e73]">{p.sitting}</span>
-              </span>
-            </div>
-          </div>
-        );
-      })}
-    </div>
   );
 }
 
@@ -156,16 +109,16 @@ export default function SignInForm({
 
   return (
     <div className="w-full max-w-[400px] font-system">
-      <PaperStack />
+      <LiveSearchDemo />
 
-      <div className="mt-10 motion-safe:animate-rise" style={{ animationDelay: "380ms" }}>
+      <div className="mt-8 motion-safe:animate-rise" style={{ animationDelay: "380ms" }}>
         <h1 className="text-[34px] font-bold leading-[1.12] tracking-[-0.022em] text-[#1d1d1f] sm:text-[40px]">
-          Every past paper.
+          Type a course.
           <br />
-          One search.
+          Get every sitting.
         </h1>
         <p className="mt-3 text-[17px] leading-[1.45] tracking-[-0.01em] text-[#6e6e73]">
-          Find past exams and CATs by course code or name, and open them in seconds.
+          Past exams and CATs from {LIBRARY_TOTALS.courses.toLocaleString()} courses, opened in seconds.
         </p>
       </div>
 

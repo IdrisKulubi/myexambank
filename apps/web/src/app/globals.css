@@ -12,6 +12,22 @@
   --font-inter: Inter, sans-serif;
   --font-lato: Lato, sans-serif;
   --font-montserrat: Montserrat, sans-serif;
+  /* Platform system font first (SF Pro on Apple devices) — apple-design skill §15 */
+  --font-system: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI", Roboto, system-ui, sans-serif;
+
+  /* Calm entrance: ease-out, no overshoot. Used only with motion-safe: */
+  --animate-rise: rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
   --background-image-gradient-conic: conic-gradient(

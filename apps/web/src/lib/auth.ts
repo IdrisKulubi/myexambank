@@ -36,8 +36,10 @@ export const auth = betterAuth({
     provider: "pg",
     schema,
   }),
+  // Sign-in is Google / Apple only. Disabled server-side (not just hidden in the
+  // UI) so password accounts can't be created by calling the API directly.
   emailAndPassword: {
-    enabled: true,
+    enabled: false,
   },
   // Each provider is only enabled when its env vars are present.
   socialProviders: {

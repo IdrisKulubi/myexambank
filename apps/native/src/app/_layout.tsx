@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useFonts } from "expo-font";
-import { Stack } from "expo-router";
+import { Stack, useSegments } from "expo-router";
 import { StatusBar, View } from "react-native";
 import {
   SafeAreaProvider,
@@ -13,10 +13,12 @@ import { isApiError } from "../lib/api";
 // ourselves using the real top inset instead of a hard-coded height.
 function AppShell() {
   const { top } = useSafeAreaInsets();
+  // Auth screens are white edge-to-edge; the rest of the app has a brand-blue bar.
+  const isAuth = useSegments()[0] === "(auth)";
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: top, backgroundColor: "#0D87E1" }}>
-        <StatusBar barStyle="light-content" />
+      <View style={{ height: top, backgroundColor: isAuth ? "#FFFFFF" : "#0D87E1" }}>
+        <StatusBar barStyle={isAuth ? "dark-content" : "light-content"} />
       </View>
       <Stack screenOptions={{ headerShown: false }} />
     </View>

@@ -1,5 +1,6 @@
-import { createPrivateKey, sign } from "node:crypto";
+import { createHash, createPrivateKey, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createRemoteJWKSet, decodeJwt, jwtVerify, type JWTVerifyGetKey } from "jose";
 
 /**
  * Sign in with Apple config.
@@ -21,6 +22,60 @@ const SECRET_TTL_SECONDS = 60 * 60 * 24 * 180; // Apple's max is ~6 months
 
 /** Expo Go signs Apple id-tokens for its own bundle ID, not ours. */
 const EXPO_GO_BUNDLE_ID = "host.exp.Exponent";
+
+const APPLE_ISSUER = "https://appleid.apple.com";
+const appleJwks = createRemoteJWKSet(new URL("https://appleid.apple.com/auth/keys"));
+
+/**
+ * Verifies a native "Sign in with Apple" identity token. Same checks as Better
+ * Auth's built-in verifier (Apple signature via JWKS, issuer, audience, RS256,
+ * max age 1h, required claims, 30s clock skew, nonce raw-or-sha256), but it
+ * logs WHY a token was rejected — including the token's audience — so a
+ * misconfiguration shows up in the server logs instead of a bare "Invalid token".
+ * The token itself is never logged.
+ */
+export async function verifyAppleIdToken(
+  token: string,
+  audience: string[],
+  nonce?: string,
+  jwks: JWTVerifyGetKey = appleJwks,
+): Promise<boolean> {
+  try {
+    const { payload } = await jwtVerify(token, jwks, {
+      issuer: APPLE_ISSUER,
+      audience,
+      algorithms: ["RS256"],
+      maxTokenAge: "1h",
+      requiredClaims: ["iss", "sub", "aud", "exp", "iat"],
+      clockTolerance: 30,
+    });
+    if (nonce) {
+      const claim = payload.nonce;
+      const hashed = createHash("sha256").update(nonce).digest("hex");
+      if (claim !== nonce && claim !== hashed) {
+        console.warn("[auth] Apple id token rejected: nonce does not match.");
+        return false;
+      }
+    }
+    return true;
+  } catch (err) {
+    let tokenAud = "unreadable";
+    try {
+      tokenAud = JSON.stringify(decodeJwt(token).aud);
+    } catch {
+      // not a JWT at all
+    }
+    const reason = (err as { code?: string }).code ?? (err as Error).name ?? "error";
+    const hint =
+      tokenAud.includes(EXPO_GO_BUNDLE_ID) && !audience.includes(EXPO_GO_BUNDLE_ID)
+        ? " This token came from Expo Go: set APPLE_ALLOW_EXPO_GO=true (testing only) or use a build with the real bundle ID."
+        : "";
+    console.warn(
+      `[auth] Apple id token rejected (${reason}): token audience ${tokenAud}, allowed ${JSON.stringify(audience)}.${hint}`,
+    );
+    return false;
+  }
+}
 
 /**
  * Accepts the .p8 contents however a hosting dashboard stored them: with real
@@ -95,6 +150,7 @@ export type AppleProviderConfig = {
   clientSecret: string;
   appBundleIdentifier: string;
   audience: string[];
+  verifyIdToken: (token: string, nonce?: string) => Promise<boolean>;
 };
 
 /** Returns the Better Auth `apple` provider options, or null when not configured. */
@@ -140,12 +196,19 @@ export function getAppleProviderConfig(): AppleProviderConfig | null {
   // it lets any Expo Go project's Apple token sign in here).
   const audience = Array.from(new Set([bundleId, clientId]));
   const allowExpoGo =
-    process.env.NODE_ENV !== "production" || env("APPLE_ALLOW_EXPO_GO") === "true";
+    process.env.NODE_ENV !== "production" ||
+    ["true", "1", "yes"].includes((env("APPLE_ALLOW_EXPO_GO") ?? "").toLowerCase());
   if (allowExpoGo) audience.push(EXPO_GO_BUNDLE_ID);
 
   console.info(
     `[auth] Apple sign-in enabled (key source: ${process.env.APPLE_PRIVATE_KEY ? "APPLE_PRIVATE_KEY" : "APPLE_PRIVATE_KEY_PATH"}; Expo Go tokens ${allowExpoGo ? "accepted" : "rejected"}).`,
   );
 
-  return { clientId, clientSecret, appBundleIdentifier: bundleId, audience };
+  return {
+    clientId,
+    clientSecret,
+    appBundleIdentifier: bundleId,
+    audience,
+    verifyIdToken: (token, nonce) => verifyAppleIdToken(token, audience, nonce),
+  };
 }

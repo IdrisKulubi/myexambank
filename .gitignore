@@ -39,3 +39,6 @@ yarn-error.log*
 
 # downloaded exam papers (large, not for git)
 /data/
+
+# This repo uses pnpm; an npm lockfile breaks next build on Vercel
+package-lock.json

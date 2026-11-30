@@ -9,17 +9,17 @@ import {
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { isApiError } from "../lib/api";
 
-// Apps are always edge-to-edge (RN 0.88+), so paint the status-bar area
-// ourselves using the real top inset instead of a hard-coded height.
+// Apps are always edge-to-edge (RN 0.88+).
+//  - Signed-in app: content runs under the status bar; each tab's native
+//    header (glass on iOS 26) handles the top edge, so nothing is painted here.
+//  - Sign-in: a plain white status-bar area above the custom screen.
 function AppShell() {
   const { top } = useSafeAreaInsets();
-  // Auth screens are white edge-to-edge; the rest of the app has a brand-blue bar.
   const isAuth = useSegments()[0] === "(auth)";
   return (
     <View style={{ flex: 1 }}>
-      <View style={{ height: top, backgroundColor: isAuth ? "#FFFFFF" : "#0D87E1" }}>
-        <StatusBar barStyle={isAuth ? "dark-content" : "light-content"} />
-      </View>
+      <StatusBar barStyle="dark-content" />
+      {isAuth ? <View style={{ height: top, backgroundColor: "#FFFFFF" }} /> : null}
       <Stack screenOptions={{ headerShown: false }} />
     </View>
   );

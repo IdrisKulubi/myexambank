@@ -145,6 +145,43 @@ export function createAppleClientSecret(opts: {
   return `${signingInput}.${base64url(signature)}`;
 }
 
+/**
+ * Revokes a user's Apple token, which App Store guideline 5.1.1(v) requires
+ * when an account created with Sign in with Apple is deleted. Best effort:
+ * returns false (and logs why) instead of throwing, so a failed revoke never
+ * blocks the deletion itself. The token is never logged.
+ */
+export async function revokeAppleToken(
+  token: string,
+  tokenTypeHint: "refresh_token" | "access_token",
+): Promise<boolean> {
+  const config = getAppleProviderConfig();
+  if (!config) {
+    console.warn("[auth] Apple token not revoked: Apple sign-in is not configured.");
+    return false;
+  }
+  try {
+    const res = await fetch(`${APPLE_ISSUER}/auth/revoke`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: config.clientId,
+        client_secret: config.clientSecret,
+        token,
+        token_type_hint: tokenTypeHint,
+      }),
+    });
+    if (!res.ok) {
+      console.warn(`[auth] Apple token revoke failed with status ${res.status}.`);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.warn(`[auth] Apple token revoke failed (${(err as Error).message}).`);
+    return false;
+  }
+}
+
 export type AppleProviderConfig = {
   clientId: string;
   clientSecret: string;

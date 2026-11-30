@@ -146,6 +146,36 @@ export async function getMe(): Promise<Me> {
   return user;
 }
 
+export type ProblemCategory =
+  | "wrong_paper"
+  | "unreadable"
+  | "duplicate"
+  | "inappropriate"
+  | "app_bug"
+  | "other";
+
+export type ProblemReportInput = {
+  category: ProblemCategory;
+  message: string;
+  paperRef?: string | null;
+  paperId?: string | null;
+  appVersion?: string | null;
+  platform?: string | null;
+};
+
+/** Saves a problem report (POST /api/reports). */
+export function reportProblem(input: ProblemReportInput) {
+  return apiFetch<{ report: { id: string; createdAt: string } }>("/api/reports", {
+    method: "POST",
+    body: input,
+  });
+}
+
+/** Permanently deletes the signed-in user's account. Sign out locally afterwards. */
+export function deleteAccount() {
+  return apiFetch<{ deleted: true }>("/api/me", { method: "DELETE" });
+}
+
 export function listPapers(cursor?: string | null, limit = 30) {
   return apiFetch<{ papers: Paper[]; nextCursor: string | null }>(
     `/api/papers${qs({ cursor, limit })}`,

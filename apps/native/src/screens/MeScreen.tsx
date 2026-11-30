@@ -1,13 +1,31 @@
-import React from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Linking,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import Constants from "expo-constants";
+import * as WebBrowser from "expo-web-browser";
+import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { authClient, signOut } from "../lib/auth-client";
-import { getMe } from "../lib/api";
+import { deleteAccount, getMe, NetworkError } from "../lib/api";
+import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../lib/links";
 import { colors, grouped, type } from "../theme/ios";
+import ReportProblemSheet from "../components/ReportProblemSheet";
 
-/* Me tab: who you're signed in as, and signing out. Grouped like iOS Settings. */
+/*
+ * Me tab, grouped like iOS Settings: profile, help, legal, account actions
+ * (sign out / delete account, App Store guideline 5.1.1(v)) and About last.
+ */
 
 const ROLE_LABEL: Record<string, string> = {
   uploader: "Student council uploader",
@@ -23,16 +41,100 @@ function initials(name?: string | null) {
     .join("");
 }
 
-function InfoRow({ label, value, first, last }: { label: string; value: string; first: boolean; last: boolean }) {
+function Section({ title, footer, children }: { title?: string; footer?: string; children: React.ReactNode }) {
+  const rows = React.Children.toArray(children).filter(Boolean);
   return (
-    <View style={[styles.row, first && styles.first, last && styles.last]}>
-      <View style={[styles.rowBody, !last && styles.separator]}>
-        <Text style={type.body}>{label}</Text>
-        <Text style={[type.body, { color: colors.secondaryLabel, flexShrink: 1, textAlign: "right" }]} numberOfLines={1}>
+    <View>
+      {title ? (
+        <Text style={styles.sectionHeader} accessibilityRole="header">
+          {title}
+        </Text>
+      ) : (
+        <View style={{ height: 28 }} />
+      )}
+      {rows.map((row, i) =>
+        React.isValidElement<RowPosition>(row)
+          ? React.cloneElement(row, { first: i === 0, last: i === rows.length - 1 })
+          : row,
+      )}
+      {footer ? <Text style={styles.sectionFooter}>{footer}</Text> : null}
+    </View>
+  );
+}
+
+type RowPosition = { first?: boolean; last?: boolean };
+
+type RowProps = RowPosition & {
+  label: string;
+  value?: string;
+  onPress?: () => void;
+  /** Button-style row (Sign Out, Delete Account): centered label, no chevron. */
+  centered?: boolean;
+  destructive?: boolean;
+  loading?: boolean;
+  accessibilityHint?: string;
+};
+
+/** Plain text row as in iOS Settings > General > About: no icons, chevron for links. */
+function Row({
+  label,
+  value,
+  onPress,
+  centered,
+  destructive,
+  loading,
+  accessibilityHint,
+  first,
+  last,
+}: RowProps) {
+  const content = (
+    <View style={[styles.rowBody, centered && { justifyContent: "center" }, !last && styles.separator]}>
+      {loading ? (
+        <ActivityIndicator size="small" />
+      ) : (
+        <Text
+          style={[type.body, !centered && { flex: 1 }, destructive && { color: colors.destructive }]}
+          numberOfLines={1}
+        >
+          {label}
+        </Text>
+      )}
+      {value ? (
+        <Text style={[type.body, { color: colors.secondaryLabel }]} numberOfLines={1}>
           {value}
         </Text>
-      </View>
+      ) : null}
+      {onPress && !centered ? <Feather name="chevron-right" size={20} color={colors.tertiaryLabel} /> : null}
     </View>
+  );
+
+  const rowStyle = [styles.row, first && styles.first, last && styles.last];
+  if (!onPress) {
+    return (
+      <View style={rowStyle} accessible accessibilityLabel={value ? `${label}, ${value}` : label}>
+        {content}
+      </View>
+    );
+  }
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={loading}
+      accessibilityRole={centered ? "button" : "link"}
+      accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      accessibilityState={{ busy: !!loading }}
+      style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: colors.cellPressed }]}
+    >
+      {content}
+    </Pressable>
+  );
+}
+
+function openMail(subject: string, body = "") {
+  const url = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  Linking.openURL(url).catch(() =>
+    Alert.alert("No mail app found", `Email us at ${SUPPORT_EMAIL}.`),
   );
 }
 
@@ -42,22 +144,55 @@ export default function MeScreen() {
   const user = session?.user;
   const me = useQuery({ queryKey: ["me"], queryFn: getMe });
   const role = me.data?.role;
+  const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
+
+  const version = Constants.expoConfig?.version ?? "—";
+  const build =
+    Platform.OS === "ios" ? Constants.expoConfig?.ios?.buildNumber : Constants.expoConfig?.android?.versionCode;
+  const versionLabel = build ? `${version} (${build})` : version;
+  const deviceInfo = `\n\n—\nMyExamHub ${versionLabel} · ${Platform.OS} ${Platform.Version}`;
+
+  async function signOutAndClear() {
+    try {
+      await signOut();
+    } finally {
+      queryClient.clear();
+    }
+  }
 
   function confirmSignOut() {
     Alert.alert("Sign out of MyExamHub?", user?.email ?? undefined, [
       { text: "Cancel", style: "cancel" },
-      {
-        text: "Sign out",
-        style: "destructive",
-        onPress: async () => {
-          try {
-            await signOut();
-          } finally {
-            queryClient.clear();
-          }
-        },
-      },
+      { text: "Sign out", style: "destructive", onPress: () => void signOutAndClear() },
     ]);
+  }
+
+  async function runDelete() {
+    setDeleting(true);
+    try {
+      await deleteAccount();
+      await signOutAndClear();
+    } catch (e) {
+      setDeleting(false);
+      Alert.alert(
+        "Couldn't delete your account",
+        e instanceof NetworkError
+          ? "Check your connection and try again."
+          : `Please try again. If it keeps failing, email ${SUPPORT_EMAIL} and we'll delete it for you.`,
+      );
+    }
+  }
+
+  function confirmDelete() {
+    Alert.alert(
+      "Delete your account?",
+      "This permanently deletes your MyExamHub account and signs you out on all devices. Papers you uploaded stay available to other students but are no longer linked to you. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Delete account", style: "destructive", onPress: () => void runDelete() },
+      ],
+    );
   }
 
   return (
@@ -66,7 +201,7 @@ export default function MeScreen() {
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
-        contentContainerStyle={{ paddingBottom: 32 }}
+        contentContainerStyle={{ paddingBottom: 40 }}
       >
         <View style={styles.profile}>
           {user?.image ? (
@@ -85,26 +220,53 @@ export default function MeScreen() {
           ) : null}
         </View>
 
-        <Text style={styles.sectionHeader}>About</Text>
-        <InfoRow label="Version" value={Constants.expoConfig?.version ?? "—"} first last />
+        <Section title="Help & Feedback">
+          <Row
+            label="Contact Support"
+            accessibilityHint="Opens your mail app"
+            onPress={() => openMail("MyExamHub support", deviceInfo)}
+          />
+          <Row
+            label="Report a Problem"
+            accessibilityHint="Opens a form to report a paper or app problem"
+            onPress={() => setReporting(true)}
+          />
+        </Section>
 
-        <View style={{ height: 28 }} />
-        <Pressable
-          onPress={confirmSignOut}
-          accessibilityRole="button"
-          style={({ pressed }) => [styles.row, styles.first, styles.last, pressed && { backgroundColor: colors.cellPressed }]}
+        <Section title="Legal">
+          <Row label="Privacy Policy" onPress={() => void WebBrowser.openBrowserAsync(PRIVACY_URL)} />
+          <Row label="Terms of Use" onPress={() => void WebBrowser.openBrowserAsync(TERMS_URL)} />
+        </Section>
+
+        <Section>
+          <Row label="Sign Out" centered destructive onPress={confirmSignOut} />
+        </Section>
+
+        <Section footer="Permanently deletes your account and the data linked to it.">
+          <Row
+            label="Delete Account"
+            centered
+            destructive
+            loading={deleting}
+            accessibilityHint="Permanently deletes your account after you confirm"
+            onPress={confirmDelete}
+          />
+        </Section>
+
+        <Section
+          title="About"
+          footer="MyExamHub · Past papers for Strathmore students"
         >
-          <View style={[styles.rowBody, { justifyContent: "center" }]}>
-            <Text style={[type.body, { color: colors.destructive }]}>Sign out</Text>
-          </View>
-        </Pressable>
+          <Row label="Version" value={versionLabel} />
+        </Section>
       </ScrollView>
+      <ReportProblemSheet visible={reporting} onClose={() => setReporting(false)} />
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  profile: { alignItems: "center", paddingTop: 8, paddingBottom: 8, paddingHorizontal: 24 },
+  profile: { alignItems: "center", paddingTop: 8, paddingBottom: 4, paddingHorizontal: 24 },
   avatar: { width: 84, height: 84, borderRadius: 42 },
   avatarFallback: { backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#FFFFFF", fontSize: 32, fontWeight: "600" },
@@ -123,9 +285,16 @@ const styles = StyleSheet.create({
     paddingTop: 24,
     paddingBottom: 6,
   },
+  sectionFooter: {
+    ...StyleSheet.flatten(type.footnote),
+    paddingHorizontal: grouped.inset + 16,
+    paddingTop: 8,
+  },
   row: {
     marginHorizontal: grouped.inset,
     backgroundColor: colors.cell,
+    flexDirection: "row",
+    alignItems: "center",
     paddingLeft: 16,
     minHeight: 48,
   },
@@ -133,12 +302,12 @@ const styles = StyleSheet.create({
   last: { borderBottomLeftRadius: grouped.radius, borderBottomRightRadius: grouped.radius },
   rowBody: {
     flex: 1,
+    alignSelf: "stretch",
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingRight: 16,
-    gap: 12,
+    paddingRight: 14,
+    gap: 8,
   },
   separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
 });

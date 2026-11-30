@@ -149,6 +149,42 @@ export const papers = pgTable(
 );
 
 // ============================================
+// Problem reports (Me → Report a Problem). Read by the admin dashboard.
+// ============================================
+
+export const PROBLEM_CATEGORIES = [
+  "wrong_paper", // wrong or mislabelled course, year or sitting
+  "unreadable", // missing pages, blank or unreadable PDF
+  "duplicate",
+  "inappropriate", // shouldn't be on MyExamHub (copyright, personal info)
+  "app_bug",
+  "other",
+] as const;
+export type ProblemCategory = (typeof PROBLEM_CATEGORIES)[number];
+export type ProblemStatus = "open" | "resolved" | "dismissed";
+
+export const problemReports = pgTable(
+  "problem_reports",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Kept (set null) when the reporter deletes their account.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    category: text("category").$type<ProblemCategory>().notNull(),
+    // Optional link to a specific paper, for reports filed from a paper screen.
+    paperId: uuid("paper_id").references(() => papers.id, { onDelete: "set null" }),
+    // Free text the student typed, e.g. "BBS 1101 May 2024".
+    paperRef: text("paper_ref"),
+    message: text("message").notNull(),
+    status: text("status").$type<ProblemStatus>().default("open").notNull(),
+    appVersion: text("app_version"),
+    platform: text("platform"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  },
+  (table) => [index("problem_reports_status_created_idx").on(table.status, table.createdAt.desc())],
+);
+
+// ============================================
 // Relations
 // ============================================
 
@@ -168,4 +204,9 @@ export const accountRelations = relations(account, ({ one }) => ({
 
 export const papersRelations = relations(papers, ({ one }) => ({
   uploader: one(user, { fields: [papers.uploadedBy], references: [user.id] }),
+}));
+
+export const problemReportsRelations = relations(problemReports, ({ one }) => ({
+  reporter: one(user, { fields: [problemReports.userId], references: [user.id] }),
+  paper: one(papers, { fields: [problemReports.paperId], references: [papers.id] }),
 }));

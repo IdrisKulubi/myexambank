@@ -16,7 +16,7 @@ import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type Href, Stack, useRouter } from "expo-router";
+import { Stack } from "expo-router";
 import { useSavedPapers } from "../lib/saved";
 import { authClient, signOut } from "../lib/auth-client";
 import { clearQueryCache } from "../lib/offline-cache";
@@ -26,6 +26,7 @@ import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../lib/links";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { type ThemePreference, useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import ReportProblemSheet from "../components/ReportProblemSheet";
+import SavedPapersSheet from "../components/SavedPapersSheet";
 
 /*
  * Me tab, grouped like iOS Settings: profile, help, legal, account actions
@@ -171,7 +172,7 @@ export default function MeScreen() {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const queryClient = useQueryClient();
-  const router = useRouter();
+  const [showSaved, setShowSaved] = useState(false);
   const { preference, setPreference } = useTheme();
   const { data: savedPapers } = useSavedPapers();
   const savedCount = savedPapers?.length ?? 0;
@@ -266,7 +267,7 @@ export default function MeScreen() {
           <Row
             label="Saved Papers"
             value={savedCount ? String(savedCount) : undefined}
-            onPress={() => router.push("/me/saved" as Href)}
+            onPress={() => setShowSaved(true)}
           />
         </Section>
 
@@ -334,6 +335,7 @@ export default function MeScreen() {
         </Section>
       </ScrollView>
       <ReportProblemSheet visible={reporting} onClose={() => setReporting(false)} />
+      <SavedPapersSheet visible={showSaved} onClose={() => setShowSaved(false)} />
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from "react";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { Alert } from "react-native";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { listSaved, NetworkError, savePaper, unsavePaper } from "./api";
 import type { Paper } from "./types";
@@ -46,47 +46,4 @@ export function useToggleSaved() {
   });
 
   return useCallback((paper: Paper, save: boolean) => mutation.mutate({ paper, save }), [mutation]);
-}
-
-/**
- * Long-press menu for a paper: Save / Remove from Saved, Open, Cancel.
- * iOS gets the native action sheet; Android an alert-style list.
- */
-export function usePaperMenu(onOpen: (paper: Paper) => void) {
-  const { data } = useSavedPapers();
-  const toggle = useToggleSaved();
-
-  return useCallback(
-    (paper: Paper) => {
-      const saved = !!data?.some((p) => p.id === paper.id);
-      const saveLabel = saved ? "Remove from Saved" : "Save";
-      const title = paper.courseCode ?? paper.courseName;
-      const message = [paper.courseName !== title ? paper.courseName : null, paper.sitting]
-        .filter(Boolean)
-        .join(" · ");
-
-      if (Platform.OS === "ios") {
-        ActionSheetIOS.showActionSheetWithOptions(
-          {
-            title,
-            message: message || undefined,
-            options: [saveLabel, "Open", "Cancel"],
-            destructiveButtonIndex: saved ? 0 : undefined,
-            cancelButtonIndex: 2,
-          },
-          (i) => {
-            if (i === 0) toggle(paper, !saved);
-            else if (i === 1) onOpen(paper);
-          },
-        );
-        return;
-      }
-      Alert.alert(title, message || undefined, [
-        { text: saveLabel, onPress: () => toggle(paper, !saved) },
-        { text: "Open", onPress: () => onOpen(paper) },
-        { text: "Cancel", style: "cancel" },
-      ]);
-    },
-    [data, toggle, onOpen],
-  );
 }

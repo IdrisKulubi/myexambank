@@ -19,7 +19,6 @@ import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import OfflineBanner from "../components/OfflineBanner";
 import { useIsOnline } from "../lib/connectivity";
-import { usePaperMenu } from "../lib/saved";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
@@ -154,7 +153,6 @@ export default function PapersHomeScreen() {
   const recentPapers = useMemo(() => recent.data?.pages.flatMap((p) => p.papers) ?? [], [recent.data]);
   const searching = !!query;
   const online = useIsOnline();
-  const showMenu = usePaperMenu((p) => router.push(`/papers/${p.id}` as Href));
   const active = searching ? results : recent;
 
   // Offline search: filter the papers saved on this phone instead of showing an error.
@@ -252,7 +250,7 @@ export default function PapersHomeScreen() {
             first={index === 0}
             last={index === data.length - 1}
             onPress={() => router.push(`/papers/${item.id}` as Href)}
-            onLongPress={() => showMenu(item)}
+            onOpenFromMenu={() => router.push(`/papers/${item.id}` as Href)}
           />
         )}
         ListHeaderComponent={

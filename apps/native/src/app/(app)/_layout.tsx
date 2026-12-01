@@ -3,6 +3,7 @@ import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { authClient } from "../../lib/auth-client";
 import { useTheme } from "../../theme/ThemeProvider";
+import { PaperPeekProvider } from "../../components/PaperPeek";
 
 /*
  * Signed-in app: native tab bar.
@@ -26,6 +27,7 @@ export default function AppLayout() {
   if (!session) return <Redirect href="/sign-in" />;
 
   return (
+    <PaperPeekProvider>
     <NativeTabs tintColor={colors.tint}>
       <NativeTabs.Trigger name="(papers)">
         <NativeTabs.Trigger.Icon sf="doc.text.magnifyingglass" md="find_in_page" />
@@ -43,5 +45,6 @@ export default function AppLayout() {
         <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
+    </PaperPeekProvider>
   );
 }

@@ -10,7 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Feather, Ionicons } from "@expo/vector-icons";
+import { Feather } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { useQuery } from "@tanstack/react-query";
 import Animated, {
@@ -26,8 +26,9 @@ import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import FadingScrollBox from "../components/FadingScrollBox";
 import OfflineBanner from "../components/OfflineBanner";
+import BookmarkButton from "../components/BookmarkButton";
 import { useIsOnline } from "../lib/connectivity";
-import { useIsSaved, usePaperMenu, useToggleSaved } from "../lib/saved";
+import { useIsSaved, useToggleSaved } from "../lib/saved";
 import { getOfflineCopy, openOfflineCopy, savePaperToDevice, useOfflineCopy } from "../lib/download";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
@@ -118,7 +119,6 @@ export default function PaperScreen() {
   const online = useIsOnline();
   const isSaved = useIsSaved(paper?.id ?? "");
   const toggleSaved = useToggleSaved();
-  const showMenu = usePaperMenu((p) => router.replace(`/papers/${p.id}` as Href));
   const { copy, refresh: refreshCopy } = useOfflineCopy(paper);
 
   async function open(p: Paper) {
@@ -186,18 +186,7 @@ export default function PaperScreen() {
         options={{
           title: paper?.courseCode ?? "Paper",
           headerRight: paper
-            ? () => (
-                <Pressable
-                  onPress={() => toggleSaved(paper, !isSaved)}
-                  hitSlop={10}
-                  accessibilityRole="button"
-                  accessibilityLabel={isSaved ? "Remove from Saved" : "Save paper"}
-                  accessibilityState={{ selected: isSaved }}
-                  style={({ pressed }) => pressed && { opacity: 0.5 }}
-                >
-                  <Ionicons name={isSaved ? "bookmark" : "bookmark-outline"} size={22} color={colors.tint} />
-                </Pressable>
-              )
+            ? () => <BookmarkButton saved={isSaved} onPress={() => toggleSaved(paper, !isSaved)} />
             : undefined,
         }}
       />
@@ -279,7 +268,9 @@ export default function PaperScreen() {
                   last={i === sittings.length - 1}
                   current={p.id === paper.id}
                   busy={opening === p.id && p.id !== paper.id}
-                  onLongPress={() => showMenu(p)}
+                  onOpenFromMenu={() =>
+                    p.id === paper.id ? void open(p) : router.replace(`/papers/${p.id}` as Href)
+                  }
                   onPress={() =>
                     p.id === paper.id ? void open(p) : router.replace(`/papers/${p.id}` as Href)
                   }

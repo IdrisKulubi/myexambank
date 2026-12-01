@@ -79,8 +79,8 @@ const Footer = () => {
         </div>
         <p className="text-[#667085] font-inter text-center text-base not-italic font-light leading-[18px] pt-5 pb-11">
           © {new Date().getFullYear()} MyExamHub. All rights reserved. <br />
-          <span className="mt-1">Built for Strathmore students</span>
-        </p>
+          <p className="text-[#667085] font-inter text-center text-base not-italic font-light leading-[18px]">with ❤️ by Vehem23🥴</p>
+          </p>
       </div>
     </>
   );

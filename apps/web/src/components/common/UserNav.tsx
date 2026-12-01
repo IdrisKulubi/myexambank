@@ -1,9 +1,18 @@
 "use client";
 
-import { FileText, ListChecks, LogOut, UploadCloud } from "lucide-react";
+import {
+  FileText,
+  ListChecks,
+  LogOut,
+  Monitor,
+  Moon,
+  Sun,
+  UploadCloud,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
+import { setThemePref, useThemePref, type ThemePref } from "@/lib/theme";
 import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 import { Button } from "./button";
 import {
@@ -11,9 +20,17 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu";
+
+const THEME_OPTIONS: { value: ThemePref; label: string; Icon: typeof Sun }[] = [
+  { value: "light", label: "Light", Icon: Sun },
+  { value: "dark", label: "Dark", Icon: Moon },
+  { value: "system", label: "System", Icon: Monitor },
+];
 
 function initials(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -31,6 +48,7 @@ export function UserNav({
   email: string;
 }) {
   const router = useRouter();
+  const theme = useThemePref();
 
   async function handleSignOut() {
     await signOut();
@@ -90,6 +108,25 @@ export function UserNav({
             <span className="text-black">My uploads</span>
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="text-xs font-medium text-gray-500">
+          Appearance
+        </DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={theme}
+          onValueChange={(v) => setThemePref(v as ThemePref)}
+        >
+          {THEME_OPTIONS.map(({ value, label, Icon }) => (
+            <DropdownMenuRadioItem
+              key={value}
+              value={value}
+              className="hover:cursor-pointer hover:bg-gray-100 focus:bg-gray-100"
+            >
+              <Icon className="mr-2 h-4 w-4 text-black" />
+              <span className="text-black">{label}</span>
+            </DropdownMenuRadioItem>
+          ))}
+        </DropdownMenuRadioGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {

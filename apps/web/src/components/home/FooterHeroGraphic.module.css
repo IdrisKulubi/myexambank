@@ -1,0 +1,262 @@
+/* Closing CTA graphic: a revision plan ticking off papers. Design box 560x456, scaled to fit. */
+
+.root {
+  --blue: #0d87e1;
+  --ink: #0b1b2b;
+  --mute: #6b7c8d;
+  --line: #e6eef6;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  width: 100%;
+  font-family: var(--font-montserrat), -apple-system, system-ui, sans-serif;
+  color: var(--ink);
+}
+.box {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 560px;
+  height: 456px;
+  margin-left: -280px;
+  transform-origin: top center;
+}
+
+.halo {
+  position: absolute;
+  left: 40px;
+  top: 30px;
+  width: 480px;
+  height: 400px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 255, 255, 0.28), transparent 72%);
+}
+
+/* papers fanned behind the card */
+.back {
+  position: absolute;
+  background: #fff;
+  border-radius: 14px;
+  padding: 18px;
+  box-shadow: 0 20px 40px -18px rgba(4, 2, 24, 0.45);
+  opacity: 0.92;
+}
+.b1 {
+  left: 6px;
+  top: 52px;
+  width: 190px;
+  height: 250px;
+  rotate: -9deg;
+  animation: bob 7s ease-in-out infinite;
+}
+.b2 {
+  right: 0;
+  top: 30px;
+  width: 180px;
+  height: 240px;
+  rotate: 8deg;
+  animation: bob 8s ease-in-out -3s infinite;
+}
+.ln {
+  height: 6px;
+  border-radius: 3px;
+  background: #dbe6f0;
+  margin-bottom: 9px;
+}
+.lnH {
+  height: 9px;
+  background: #1b2b3c;
+  width: 60%;
+  margin-bottom: 14px;
+}
+.hl {
+  background: #ffd54a;
+}
+
+.card {
+  position: absolute;
+  left: 100px;
+  top: 64px;
+  width: 360px;
+  background: #fff;
+  border-radius: 26px;
+  padding: 22px;
+  box-shadow: 0 40px 70px -24px rgba(4, 2, 24, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.6);
+  animation: bob 9s ease-in-out -1s infinite;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  color: var(--blue);
+}
+.title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin: 2px 0 4px;
+}
+.sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  transition: color 0.4s;
+}
+.subDone {
+  color: #16a34a;
+}
+.ringWrap {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  flex: none;
+}
+.ringWrap svg {
+  transform: rotate(-90deg);
+}
+.ringTrack {
+  stroke: #e3f2fd;
+}
+.ringBar {
+  stroke: var(--blue);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s var(--ease), stroke 0.4s;
+}
+.ringDone {
+  stroke: #22c55e;
+}
+.pct {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  background: #f6f9fc;
+  transition: background 0.4s, box-shadow 0.4s, transform 0.5s var(--ease);
+}
+.rowActive {
+  background: #fff;
+  box-shadow: 0 0 0 2px var(--blue), 0 10px 20px -12px rgba(13, 135, 225, 0.6);
+  transform: translateX(4px);
+}
+.rowDone {
+  background: #f0fbf4;
+}
+.check {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid #c5d3e0;
+  display: grid;
+  place-items: center;
+  transition: background 0.3s, border-color 0.3s, scale 0.5s var(--ease);
+}
+.check svg {
+  width: 13px;
+  height: 13px;
+  stroke: #fff;
+  stroke-width: 3;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  transition: stroke-dashoffset 0.4s 0.15s;
+}
+.checkOn {
+  background: #22c55e;
+  border-color: #22c55e;
+  scale: 1.08;
+}
+.checkOn svg {
+  stroke-dashoffset: 0;
+}
+.meta {
+  flex: 1;
+  min-width: 0;
+}
+.meta b {
+  display: block;
+  font-size: 14px;
+  letter-spacing: -0.01em;
+}
+.meta span {
+  font-size: 11px;
+  color: var(--mute);
+  font-weight: 500;
+}
+.badge {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--blue);
+  background: #e3f2fd;
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+/* floating extras */
+.mark {
+  position: absolute;
+  right: 28px;
+  top: 12px;
+  width: 78px;
+  height: 78px;
+  filter: drop-shadow(0 18px 18px rgba(4, 2, 24, 0.35));
+  animation: bob 6s ease-in-out -2s infinite;
+}
+.chip {
+  position: absolute;
+  left: 30px;
+  top: 8px;
+  background: #fff;
+  border-radius: 14px;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 18px 30px -12px rgba(4, 2, 24, 0.45);
+  animation: bob 5s ease-in-out infinite;
+}
+.chip i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+@keyframes bob {
+  50% {
+    translate: 0 -9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back,
+  .card,
+  .mark,
+  .chip {
+    animation: none;
+  }
+  .root * {
+    transition: none !important;
+  }
+}

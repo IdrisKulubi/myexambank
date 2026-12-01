@@ -1,6 +1,6 @@
-import Image from "next/image";
 import Link from "next/link";
 import React from "react";
+import FooterHeroGraphic from "./FooterHeroGraphic";
 
 const FooterHero = () => {
   return (
@@ -20,13 +20,8 @@ const FooterHero = () => {
             </button>
           </Link>
         </div>
-        <div className="mt-20 md:mt-0">
-          <Image
-            src="/images/monitor.png"
-            alt="hero"
-            width={560}
-            height={456}
-          />
+        <div className="mt-20 md:mt-0 w-full md:w-[560px] md:shrink-0">
+          <FooterHeroGraphic />
         </div>
       </div>
     </div>

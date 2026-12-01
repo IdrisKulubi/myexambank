@@ -163,3 +163,154 @@ html {
     scroll-behavior: auto;
   }
 }
+
+/* ───────── Dark theme ─────────
+   The site's utilities are hard-coded light colours, so dark mode remaps the handful in use.
+   Toggled by the `dark` class on <html> (see src/lib/theme.ts). Unlayered, so it wins over utilities. */
+html {
+  color-scheme: light;
+}
+html.dark {
+  color-scheme: dark;
+  --dk-bg: #0b1220;
+  --dk-surface: #111a2b;
+  --dk-raised: #17233a;
+  --dk-line: #263449;
+  --dk-text: #f1f5f9;
+  --dk-text-2: #dbe4ee;
+  --dk-muted: #a9b6c6;
+  --dk-faint: #8696a8;
+}
+html.dark body {
+  background: var(--dk-bg);
+  color: var(--dk-text);
+}
+html.dark .bg_image {
+  background: radial-gradient(900px 500px at 75% 30%, rgba(13, 135, 225, 0.16), transparent 70%), var(--dk-bg);
+}
+
+/* surfaces */
+html.dark .bg-white,
+html.dark .hover\:bg-white:hover {
+  background-color: var(--dk-surface);
+}
+html.dark .bg-white\/70,
+html.dark .bg-white\/75 {
+  background-color: rgba(17, 26, 43, 0.75);
+}
+html.dark .bg-gray-50,
+html.dark .bg-gray-100,
+html.dark .bg-gray-200,
+html.dark .bg-\[\#F5F7FA\],
+html.dark .hover\:bg-gray-50:hover,
+html.dark .hover\:bg-gray-100:hover,
+html.dark .focus\:bg-gray-100:focus,
+html.dark .hover\:bg-\[\#f5f5f7\]:hover,
+html.dark .hover\:bg-\[\#F0F7FD\]:hover {
+  background-color: var(--dk-raised);
+}
+html.dark .bg-black {
+  box-shadow: 0 0 0 1px var(--dk-line);
+}
+
+/* text */
+html.dark .text-black,
+html.dark .text-gray-900,
+html.dark .hover\:text-black:hover,
+html.dark .text-\[\#101828\],
+html.dark .text-\[\#1d1d1f\],
+html.dark .text-\[\#2D2D2D\],
+html.dark .text-\[\#25262B\],
+html.dark .text-\[\#313234\] {
+  color: var(--dk-text);
+}
+html.dark .text-gray-800,
+html.dark .text-gray-700,
+html.dark .hover\:text-gray-700:hover {
+  color: var(--dk-text-2);
+}
+html.dark .text-gray-600,
+html.dark .hover\:text-gray-600:hover,
+html.dark .text-\[\#475467\],
+html.dark .text-\[\#555F68\],
+html.dark .text-\[\#667085\],
+html.dark .text-\[\#6e6e73\] {
+  color: var(--dk-muted);
+}
+html.dark .text-gray-500,
+html.dark .text-gray-400,
+html.dark .text-\[\#8e8e93\],
+html.dark .placeholder\:text-gray-400::placeholder {
+  color: var(--dk-faint);
+}
+
+/* lines */
+html.dark .border-gray-200,
+html.dark .border-gray-300,
+html.dark .border-\[\#EAECF0\],
+html.dark .border-\[\#B8B5B5\],
+html.dark .ring-gray-200 {
+  border-color: var(--dk-line);
+  --tw-ring-color: var(--dk-line);
+}
+html.dark .divide-\[\#EAECF0\] > :not(:last-child) {
+  border-color: var(--dk-line);
+}
+html.dark .border-\[\#2D2D2D\],
+html.dark .border-black {
+  border-color: var(--dk-muted);
+}
+html.dark .border-black\/10,
+html.dark .border-black\/15 {
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* status tints */
+html.dark .bg-red-50 {
+  background-color: rgba(239, 68, 68, 0.14);
+}
+html.dark .bg-green-50 {
+  background-color: rgba(34, 197, 94, 0.14);
+}
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+  background-color: rgba(245, 158, 11, 0.16);
+}
+html.dark .bg-blue-50 {
+  background-color: rgba(13, 135, 225, 0.16);
+}
+html.dark .text-red-700,
+html.dark .text-red-800,
+html.dark .text-\[\#8a1c12\] {
+  color: #fca5a5;
+}
+html.dark .text-green-800,
+html.dark .text-green-600 {
+  color: #86efac;
+}
+html.dark .text-amber-800 {
+  color: #fcd34d;
+}
+html.dark .text-blue-800 {
+  color: #93c5fd;
+}
+html.dark .ring-red-200,
+html.dark .ring-green-200,
+html.dark .ring-amber-200,
+html.dark .ring-blue-200 {
+  --tw-ring-color: var(--dk-line);
+}
+
+/* things that sit on a fixed light or brand surface keep dark text */
+html.dark .linear_gradient {
+  color: #040218;
+}
+html.dark .linear_gradient.text-black {
+  color: #040218;
+}
+html.dark input,
+html.dark textarea,
+html.dark select {
+  color-scheme: dark;
+}
+/* end dark theme */

@@ -51,7 +51,10 @@ const Footer = () => {
               <p className="text-gray-600 font-inter text-base not-italic font-normal leading-6">
                 © {new Date().getFullYear()} MyExamHub. All rights reserved.
               </p>
+
             </div>
+            <p className="text-gray-600 font-inter text-base not-italic font-normal leading-6">with ❤️ by Vehem23🥴</p>
+
           </div>
         </div>
       </div>

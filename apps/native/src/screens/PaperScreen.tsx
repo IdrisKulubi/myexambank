@@ -21,26 +21,53 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { getDownloadUrl, getPaper, isApiError, papersByCourse } from "../lib/api";
+import { getDownloadUrl, getPaper, isApiError, NetworkError, papersByCourse } from "../lib/api";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
+import FadingScrollBox from "../components/FadingScrollBox";
+import OfflineBanner from "../components/OfflineBanner";
+import { useIsOnline } from "../lib/connectivity";
+import { getOfflineCopy, openOfflineCopy, savePaperToDevice, useOfflineCopy } from "../lib/download";
 import { colors, grouped, type } from "../theme/ios";
+
+/** About 5½ rows: the cut-off row hints that the box scrolls. */
+const SITTINGS_BOX_HEIGHT = 340;
 
 function formatSize(bytes: number) {
   return bytes > 1e6 ? `${(bytes / 1e6).toFixed(1)} MB` : `${Math.round(bytes / 1e3)} KB`;
 }
 
-/** Primary action: scales the instant it's touched, springs back without bounce. */
-function OpenButton({ onPress, busy }: { onPress: () => void; busy: boolean }) {
+/**
+ * Hero action: scales the instant it's touched, springs back without bounce.
+ * "filled" is the primary (Open), "tinted" the secondary (Download), as in iOS.
+ */
+function ActionButton({
+  label,
+  icon,
+  variant,
+  onPress,
+  busy,
+  disabled,
+}: {
+  label: string;
+  icon: React.ComponentProps<typeof Feather>["name"];
+  variant: "filled" | "tinted";
+  onPress: () => void;
+  busy: boolean;
+  disabled?: boolean;
+}) {
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const fg = variant === "filled" ? "#FFFFFF" : colors.tint;
   return (
     <Pressable
+      style={{ flex: 1 }}
       onPress={onPress}
-      disabled={busy}
+      disabled={busy || disabled}
       accessibilityRole="button"
-      accessibilityLabel="Open paper"
+      accessibilityLabel={label}
+      accessibilityState={{ busy, disabled: !!disabled }}
       onPressIn={() => {
         if (!reducedMotion) scale.value = withTiming(0.97, { duration: 100 });
       }}
@@ -48,13 +75,15 @@ function OpenButton({ onPress, busy }: { onPress: () => void; busy: boolean }) {
         if (!reducedMotion) scale.value = withSpring(1, { dampingRatio: 1, duration: 300 });
       }}
     >
-      <Animated.View style={[styles.openButton, style]}>
+      <Animated.View
+        style={[styles.actionButton, variant === "filled" ? styles.filled : styles.tinted, style]}
+      >
         {busy ? (
-          <ActivityIndicator color="#FFFFFF" />
+          <ActivityIndicator color={fg} />
         ) : (
           <>
-            <Feather name="book-open" size={18} color="#FFFFFF" />
-            <Text style={styles.openText}>Open paper</Text>
+            <Feather name={icon} size={18} color={fg} />
+            <Text style={[styles.actionText, { color: fg }]}>{label}</Text>
           </>
         )}
       </Animated.View>
@@ -80,18 +109,63 @@ export default function PaperScreen() {
   });
   const [opening, setOpening] = useState<string | null>(null);
 
+  const online = useIsOnline();
+  const { copy, refresh: refreshCopy } = useOfflineCopy(paper);
+
   async function open(p: Paper) {
     if (opening) return;
     try {
       setOpening(p.id);
+      const local = p.id === paper?.id ? copy : getOfflineCopy(p);
+      if (local && !online) {
+        await openOfflineCopy(local, p);
+        return;
+      }
+      if (!online) {
+        Alert.alert(
+          "You're offline",
+          "Connect to the internet to open this paper. Tap Download while online to read it offline later.",
+        );
+        return;
+      }
       const { url } = await getDownloadUrl(p.id);
       // iOS renders PDFs in the in-app browser; Android hands them to a PDF viewer.
       if (Platform.OS === "ios") await WebBrowser.openBrowserAsync(url);
       else await Linking.openURL(url);
     } catch (e) {
-      Alert.alert("Couldn't open paper", e instanceof Error ? e.message : "Please try again.");
+      const local = p.id === paper?.id ? copy : getOfflineCopy(p);
+      if (e instanceof NetworkError && local) {
+        // Connection dropped mid-request: fall back to the saved copy.
+        await openOfflineCopy(local, p).catch(() => undefined);
+      } else {
+        Alert.alert("Couldn't open paper", e instanceof Error ? e.message : "Please try again.");
+      }
     } finally {
       setOpening(null);
+    }
+  }
+
+  const [downloading, setDownloading] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  async function download(p: Paper) {
+    if (downloading) return;
+    if (!online && !getOfflineCopy(p)) {
+      Alert.alert("You're offline", "Connect to the internet to download this paper.");
+      return;
+    }
+    try {
+      setDownloading(true);
+      const result = await savePaperToDevice(p);
+      refreshCopy();
+      if (result === "saved") {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 2500);
+      }
+    } catch (e) {
+      Alert.alert("Couldn't download paper", e instanceof Error ? e.message : "Please try again.");
+    } finally {
+      setDownloading(false);
     }
   }
 
@@ -105,6 +179,7 @@ export default function PaperScreen() {
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={{ paddingBottom: 32 }}
       >
+        <OfflineBanner />
         {paperQuery.isPending ? (
           <ActivityIndicator style={{ marginTop: 60 }} color={colors.tint} />
         ) : !paper ? (
@@ -131,7 +206,29 @@ export default function PaperScreen() {
                   .filter(Boolean)
                   .join("  ·  ")}
               </Text>
-              <OpenButton onPress={() => void open(paper)} busy={opening === paper.id} />
+              <View style={styles.actions}>
+                <ActionButton
+                  label="Open"
+                  icon="book-open"
+                  variant="filled"
+                  onPress={() => void open(paper)}
+                  busy={opening === paper.id}
+                />
+                <ActionButton
+                  label={saved ? "Saved" : "Download"}
+                  icon={saved ? "check" : "download"}
+                  variant="tinted"
+                  onPress={() => void download(paper)}
+                  busy={downloading}
+                  disabled={saved}
+                />
+              </View>
+              {copy ? (
+                <View style={styles.offlineNote}>
+                  <Feather name="check-circle" size={14} color={colors.secondaryLabel} />
+                  <Text style={type.footnote}>Available offline</Text>
+                </View>
+              ) : null}
             </View>
 
             <View style={styles.sectionTitle}>
@@ -144,20 +241,23 @@ export default function PaperScreen() {
                 </Text>
               ) : null}
             </View>
-            {sittings.map((p, i) => (
-              <PaperRow
-                key={p.id}
-                paper={p}
-                showCourse={false}
-                first={i === 0}
-                last={i === sittings.length - 1}
-                current={p.id === paper.id}
-                busy={opening === p.id && p.id !== paper.id}
-                onPress={() =>
-                  p.id === paper.id ? void open(p) : router.replace(`/papers/${p.id}` as Href)
-                }
-              />
-            ))}
+            <FadingScrollBox maxHeight={SITTINGS_BOX_HEIGHT}>
+              {sittings.map((p, i) => (
+                <PaperRow
+                  key={p.id}
+                  paper={p}
+                  inset={false}
+                  showCourse={false}
+                  first={i === 0}
+                  last={i === sittings.length - 1}
+                  current={p.id === paper.id}
+                  busy={opening === p.id && p.id !== paper.id}
+                  onPress={() =>
+                    p.id === paper.id ? void open(p) : router.replace(`/papers/${p.id}` as Href)
+                  }
+                />
+              ))}
+            </FadingScrollBox>
             {others.isPending && courseCode ? (
               <ActivityIndicator style={{ marginTop: 16 }} color={colors.tint} />
             ) : null}
@@ -186,16 +286,19 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   heroMeta: { ...StyleSheet.flatten(type.subheadline), marginTop: 8, marginBottom: 20 },
-  openButton: {
+  actions: { flexDirection: "row", gap: 10 },
+  offlineNote: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 12 },
+  actionButton: {
     height: 52,
     borderRadius: 14,
-    backgroundColor: colors.tint,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
-  openText: { color: "#FFFFFF", fontSize: 17, fontWeight: "600" },
+  filled: { backgroundColor: colors.tint },
+  tinted: { backgroundColor: colors.tintSoft },
+  actionText: { fontSize: 17, fontWeight: "600" },
   sectionTitle: { paddingHorizontal: grouped.inset + 4, paddingTop: 28, paddingBottom: 10, gap: 2 },
   message: { alignItems: "center", paddingHorizontal: 40, paddingTop: 80 },
 });

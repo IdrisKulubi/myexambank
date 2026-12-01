@@ -17,6 +17,8 @@ import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { authClient, signOut } from "../lib/auth-client";
+import { clearQueryCache } from "../lib/offline-cache";
+import { clearOfflinePapers } from "../lib/download";
 import { deleteAccount, getMe, NetworkError } from "../lib/api";
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../lib/links";
 import { colors, grouped, type } from "../theme/ios";
@@ -158,6 +160,8 @@ export default function MeScreen() {
       await signOut();
     } finally {
       queryClient.clear();
+      clearQueryCache(); // don't leave one student's cached data for the next
+      clearOfflinePapers();
     }
   }
 

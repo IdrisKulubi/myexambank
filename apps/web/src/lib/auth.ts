@@ -51,8 +51,15 @@ export const auth = betterAuth({
   plugins: [expo()],
   // Long-lived sessions for the native app (token persisted in SecureStore).
   session: {
-    expiresIn: 60 * 60 * 24 * 90, // 90 days
-    updateAge: 60 * 60 * 24, // refresh expiry once per day of activity
+    expiresIn: 60 * 60 * 24 * 180, // ~6 months
+    updateAge: 60 * 60 * 24, // sliding window: each day of use pushes expiry out again
+    // No cookieCache: the native app keeps its own copy of the session (SecureStore),
+    // and the server must stay the source of truth for revocation / account deletion.
+  },
+  advanced: {
+    // Cookie max-age follows session.expiresIn; make it explicit that the
+    // cookie must outlive the app being closed (the Expo client stores it).
+    defaultCookieAttributes: { maxAge: 60 * 60 * 24 * 180 },
   },
   trustedOrigins: TRUSTED_ORIGINS,
   user: {

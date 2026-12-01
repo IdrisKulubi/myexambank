@@ -1,4 +1,6 @@
-import { API_URL, authClient } from "./auth-client";
+import { API_URL, authClient, signOut } from "./auth-client";
+import { setOnline } from "./connectivity";
+import { clearQueryCache } from "./offline-cache";
 import type { Me, Paper, PaperKind } from "./types";
 
 /** Non-2xx response from our API. */
@@ -66,7 +68,8 @@ async function handleUnauthorized() {
   try {
     // Clears the local cookie/session cache; useSession() then re-renders and the
     // (app) layout redirects to /sign-in.
-    await authClient.signOut();
+    await signOut();
+    clearQueryCache();
   } catch {
     // Already invalid / offline — the local store is cleared either way.
   } finally {
@@ -98,6 +101,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
       signal: rest.signal ?? controller.signal,
     });
   } catch (e) {
+    setOnline(false);
     throw new NetworkError(
       (e as Error)?.name === "AbortError"
         ? "Request timed out"
@@ -109,6 +113,7 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
     clearTimeout(timer);
   }
 
+  setOnline(true); // any HTTP response means the network works
   const text = await res.text();
   let parsed: unknown = null;
   if (text) {

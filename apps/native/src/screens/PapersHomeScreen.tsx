@@ -17,6 +17,8 @@ import { listPapers, searchPapers } from "../lib/api";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
+import OfflineBanner from "../components/OfflineBanner";
+import { useIsOnline } from "../lib/connectivity";
 import { colors, grouped, type } from "../theme/ios";
 
 /*
@@ -142,13 +144,36 @@ export default function PapersHomeScreen() {
 
   const recentPapers = useMemo(() => recent.data?.pages.flatMap((p) => p.papers) ?? [], [recent.data]);
   const searching = !!query;
+  const online = useIsOnline();
   const active = searching ? results : recent;
-  const data: Paper[] = searching ? (results.data ?? []) : recentPapers;
+
+  // Offline search: filter the papers saved on this phone instead of showing an error.
+  const offlineSearch = searching && !online && !results.data;
+  const localMatches = useMemo(() => {
+    if (!offlineSearch) return [];
+    const q = query.toLowerCase();
+    return recentPapers.filter((p) =>
+      [p.courseCode, p.courseName, p.sitting].some((v) => v?.toLowerCase().includes(q)),
+    );
+  }, [offlineSearch, query, recentPapers]);
+  const data: Paper[] = searching ? (offlineSearch ? localMatches : (results.data ?? [])) : recentPapers;
+
+  const banner = (
+    <OfflineBanner
+      detail={
+        searching
+          ? "Searching only the papers saved on this phone."
+          : recentPapers.length
+            ? "Showing saved papers."
+            : "Connect to the internet to load papers."
+      }
+    />
+  );
 
   const header = searching ? (
     <SectionTitle
       title="Results"
-      detail={results.data ? `${results.data.length}${results.data.length === 50 ? "+" : ""} papers for “${query}”` : undefined}
+      detail={offlineSearch ? `${localMatches.length} saved on this phone` : results.data ? `${results.data.length}${results.data.length === 50 ? "+" : ""} papers for “${query}”` : undefined}
     />
   ) : (
     <SectionTitle
@@ -158,7 +183,23 @@ export default function PapersHomeScreen() {
   );
 
   let empty: React.ReactElement | null = null;
-  if (active.isPending) empty = <SkeletonRows />;
+  if (offlineSearch)
+    empty = (
+      <Message
+        icon="search"
+        title={`No saved results for “${query}”`}
+        body="Connect to the internet to search the full library."
+      />
+    );
+  else if (active.isPending && online) empty = <SkeletonRows />;
+  else if (active.isPending)
+    empty = (
+      <Message
+        icon="wifi-off"
+        title="No saved papers yet"
+        body="Open the app once with internet and recent papers will be available offline."
+      />
+    );
   else if (active.isError)
     empty = (
       <Message
@@ -203,8 +244,13 @@ export default function PapersHomeScreen() {
             onPress={() => router.push(`/papers/${item.id}` as Href)}
           />
         )}
-        ListHeaderComponent={header}
-        ListEmptyComponent={empty}
+        ListHeaderComponent={
+          <>
+            {banner}
+            {header}
+          </>
+        }
+        ListEmptyComponent={empty ?? undefined}
         ListFooterComponent={
           !searching && recent.isFetchingNextPage ? (
             <ActivityIndicator style={{ marginVertical: 20 }} color={colors.tint} />

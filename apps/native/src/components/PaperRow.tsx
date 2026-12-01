@@ -16,7 +16,10 @@ export default function PaperRow({
   showCourse = true,
   current = false,
   busy = false,
+  inset = true,
 }: {
+  /** false when the row sits inside a container that already insets and rounds it. */
+  inset?: boolean;
   paper: Paper;
   first: boolean;
   last: boolean;
@@ -41,8 +44,9 @@ export default function PaperRow({
         .join(", ")}
       style={({ pressed }) => [
         styles.row,
-        first && styles.first,
-        last && styles.last,
+        !inset && { marginHorizontal: 0 },
+        inset && first && styles.first,
+        inset && last && styles.last,
         (pressed || current) && { backgroundColor: current ? colors.tintSoft : colors.cellPressed },
       ]}
     >

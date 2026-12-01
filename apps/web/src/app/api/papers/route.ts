@@ -5,7 +5,6 @@ import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest, isUuid } from "@/lib/http";
 import { decodeCursor, encodeCursor, paperColumns, toPaper } from "@/lib/papers";
-import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -14,10 +13,8 @@ const querySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
 
+/** Public: paper metadata is not personal, and open listing lets search engines and shared links work. */
 export async function GET(req: Request) {
-  const g = await requireSession(req);
-  if (!g.ok) return g.response;
-
   const sp = new URL(req.url).searchParams;
   const parsed = querySchema.safeParse({
     cursor: sp.get("cursor") || undefined,

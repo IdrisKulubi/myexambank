@@ -5,7 +5,6 @@ import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest } from "@/lib/http";
 import { normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
-import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +34,8 @@ function prefixTsQuery(q: string): string | null {
     .join(" & ");
 }
 
+/** Public (see /api/papers). */
 export async function GET(req: Request) {
-  const g = await requireSession(req);
-  if (!g.ok) return g.response;
-
   const sp = new URL(req.url).searchParams;
   const parsed = querySchema.safeParse({
     q: sp.get("q") ?? "",

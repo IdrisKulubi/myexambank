@@ -6,8 +6,8 @@ import { corsPreflight, setCorsHeaders } from "@/lib/web-cors-origins";
  * Optimistic gate only (cookie / Bearer presence). Route handlers do the real
  * session validation via `getSession` / `requireSession` in `@/lib/session`.
  */
-const PROTECTED_API = [/^\/api\/papers(\/|$)/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/, /^\/api\/saved(\/|$)/];
-const PROTECTED_PAGES = [/^\/papers(\/|$)/];
+// Paper listing, search and details are public; only the PDF download needs a session.
+const PROTECTED_API = [/^\/api\/papers\/[^/]+\/download$/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/, /^\/api\/saved(\/|$)/];
 
 function hasBearer(req: NextRequest): boolean {
   const h = req.headers.get("authorization");
@@ -39,19 +39,11 @@ export function proxy(req: NextRequest) {
     return res;
   }
 
-  if (PROTECTED_PAGES.some((r) => r.test(pathname)) && !getSessionCookie(req)) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/sign-in";
-    url.search = "";
-    url.searchParams.set("redirect", pathname + req.nextUrl.search);
-    return NextResponse.redirect(url);
-  }
-
   return NextResponse.next();
 }
 
 export default proxy;
 
 export const config = {
-  matcher: ["/api/:path*", "/papers", "/papers/:path*"],
+  matcher: ["/api/:path*"],
 };

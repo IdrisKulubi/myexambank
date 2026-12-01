@@ -5,7 +5,6 @@ import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest } from "@/lib/http";
 import { normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
-import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -13,10 +12,8 @@ const querySchema = z.object({
   code: z.string().trim().min(2).max(30),
 });
 
+/** Public (see /api/papers). */
 export async function GET(req: Request) {
-  const g = await requireSession(req);
-  if (!g.ok) return g.response;
-
   const parsed = querySchema.safeParse({
     code: new URL(req.url).searchParams.get("code") ?? "",
   });

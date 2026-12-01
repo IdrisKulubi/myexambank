@@ -86,12 +86,14 @@ export default function Header() {
                       >
                         Sign in
                       </Link>
-                      <Link
-                        href="/sign-in"
-                        className="text-white text-center text-xl not-italic font-normal leading-[normal] font-montserrat px-[22px] py-[11px] button"
-                      >
-                        Get Started
-                      </Link>
+                      {!onPapers && (
+                        <Link
+                          href="/papers"
+                          className="text-white text-center text-xl not-italic font-normal leading-[normal] font-montserrat px-[22px] py-[11px] button"
+                        >
+                          Browse papers
+                        </Link>
+                      )}
                     </>
                   )}
                 </div>
@@ -145,12 +147,14 @@ export default function Header() {
                   >
                     Sign in
                   </Link>
-                  <Link
-                    href="/sign-in"
-                    className="text-white text-center text-xl not-italic font-normal leading-[normal] font-montserrat px-5 py-1.5 button"
-                  >
-                    Get Started
-                  </Link>
+                  {!onPapers && (
+                    <Link
+                      href="/papers"
+                      className="text-white text-center text-xl not-italic font-normal leading-[normal] font-montserrat px-5 py-1.5 button"
+                    >
+                      Browse papers
+                    </Link>
+                  )}
                 </div>
               )}
             </div>

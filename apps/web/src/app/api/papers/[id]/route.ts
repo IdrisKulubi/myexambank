@@ -4,17 +4,14 @@ import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { isUuid, notFound } from "@/lib/http";
 import { paperColumns, toPaper } from "@/lib/papers";
-import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
+/** Public (see /api/papers). The PDF itself stays behind sign-in: POST ./download. */
 export async function GET(
-  req: Request,
+  _req: Request,
   ctx: { params: Promise<{ id: string }> },
 ) {
-  const g = await requireSession(req);
-  if (!g.ok) return g.response;
-
   const { id } = await ctx.params;
   if (!isUuid(id)) return notFound("Paper not found");
 

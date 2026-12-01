@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink, FileText } from "lucide-react";
+import { ArrowLeft, Bookmark, Download, ExternalLink, FileText, LogIn } from "lucide-react";
+import { useSession } from "@/lib/auth-client";
+import GetAppDialog, { type GetAppIntent } from "@/components/app/GetAppDialog";
 import {
   ApiError,
   formatBytes,
@@ -83,6 +85,9 @@ export default function PaperDetails({ id }: { id: string }) {
     loaded.id === id ? loaded.state : { status: "loading" };
   const [opening, setOpening] = useState(false);
   const [openError, setOpenError] = useState<string | null>(null);
+  const [getApp, setGetApp] = useState<GetAppIntent | null>(null);
+  const { data: session, isPending: sessionPending } = useSession();
+  const signedOut = !sessionPending && !session;
 
   useEffect(() => {
     let cancelled = false;
@@ -211,25 +216,57 @@ export default function PaperDetails({ id }: { id: string }) {
           </div>
         </dl>
 
-        <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {signedOut ? (
+            <Link
+              href={`/sign-in?redirect=${encodeURIComponent(`/papers/${paper.id}`)}`}
+              className="button inline-flex items-center gap-2 px-6 py-3 font-montserrat text-base font-semibold text-white"
+            >
+              <LogIn className="h-5 w-5" aria-hidden="true" />
+              Sign in to open PDF
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={openPdf}
+              disabled={opening || sessionPending}
+              className="button inline-flex items-center gap-2 px-6 py-3 font-montserrat text-base font-semibold text-white disabled:opacity-60"
+            >
+              <ExternalLink className="h-5 w-5" aria-hidden="true" />
+              {opening ? "Opening…" : "Open PDF"}
+            </button>
+          )}
           <button
             type="button"
-            onClick={openPdf}
-            disabled={opening}
-            className="button inline-flex items-center gap-2 px-6 py-3 font-montserrat text-base font-semibold text-white disabled:opacity-60"
+            onClick={() => setGetApp("save")}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 font-montserrat text-sm font-semibold text-gray-800 hover:border-primary hover:text-primary"
           >
-            <ExternalLink className="h-5 w-5" aria-hidden="true" />
-            {opening ? "Opening…" : "Open PDF"}
+            <Bookmark className="h-4 w-4" aria-hidden="true" />
+            Save
           </button>
-          {openError && (
-            <p role="alert" className="text-sm text-red-700">
-              {openError}
-            </p>
-          )}
+          <button
+            type="button"
+            onClick={() => setGetApp("download")}
+            className="inline-flex items-center gap-2 rounded-lg border border-gray-300 px-4 py-3 font-montserrat text-sm font-semibold text-gray-800 hover:border-primary hover:text-primary"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Download
+          </button>
         </div>
+        {signedOut && (
+          <p className="mt-3 text-sm text-gray-500">
+            Free with your Google or Apple account. The same account works in the app.
+          </p>
+        )}
+        {openError && (
+          <p role="alert" className="mt-3 text-sm text-red-700">
+            {openError}
+          </p>
+        )}
       </article>
 
       <SittingsList paper={paper} />
+      <GetAppDialog intent={getApp} paperId={paper.id} onClose={() => setGetApp(null)} />
     </div>
   );
 }

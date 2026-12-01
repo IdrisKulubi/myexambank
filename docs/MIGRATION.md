@@ -51,6 +51,7 @@ backend for **both** web and mobile, exactly like `strath-mobile/backend/strath-
 ## API contract (shared by A, B, C)
 
 All JSON. Auth = Better Auth cookie (web) **or** `Authorization: Bearer <session token>` (mobile). Unauthenticated → `401 {"error":"Unauthorized"}`.
+Exception: the four `GET /api/papers…` read routes below are **public** (paper metadata only), so the web paper pages work for search engines and shared links. The PDF itself (`POST /api/papers/:id/download`) still needs a session.
 
 ```ts
 type Paper = {

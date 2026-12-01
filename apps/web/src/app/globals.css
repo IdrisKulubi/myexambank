@@ -313,4 +313,9 @@ html.dark textarea,
 html.dark select {
   color-scheme: dark;
 }
+/* legal and support pages: their headings are coloured via [&_h2] variants */
+html.dark .legal-body h2,
+html.dark .legal-body h3 {
+  color: var(--dk-text);
+}
 /* end dark theme */

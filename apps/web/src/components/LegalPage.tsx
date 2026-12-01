@@ -11,7 +11,7 @@ export default function LegalPage({ title, children }: { title: string; children
         </Link>
         <h1 className="mt-6 font-montserrat text-3xl font-bold text-gray-900">{title}</h1>
         <p className="mt-2 text-sm text-gray-500">Last updated {LEGAL_LAST_UPDATED}</p>
-        <div className="mt-8 space-y-4 text-base leading-7 text-gray-700 [&_h2]:mt-10 [&_h2]:font-montserrat [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_a]:text-[#0D87E1] [&_a]:underline">
+        <div className="legal-body mt-8 space-y-4 text-base leading-7 text-gray-700 [&_h2]:mt-10 [&_h2]:font-montserrat [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:text-gray-900 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_a]:text-[#0D87E1] [&_a]:underline">
           {children}
         </div>
       </div>

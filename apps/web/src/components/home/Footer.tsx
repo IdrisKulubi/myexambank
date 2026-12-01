@@ -27,6 +27,9 @@ const LegalLinks = () => (
     <Link href="/terms" className="text-[#475467] hover:underline font-montserrat text-base font-medium">
       Terms of Service
     </Link>
+    <Link href="/support" className="text-[#475467] hover:underline font-montserrat text-base font-medium">
+      Support
+    </Link>
   </>
 );
 

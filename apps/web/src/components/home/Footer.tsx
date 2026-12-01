@@ -15,10 +15,7 @@ const menuItems = [
     title: "Papers",
     url: "/papers",
   },
-  {
-    title: "Reviews",
-    url: "#reviews",
-  },
+  
 ];
 
 const Footer = () => {

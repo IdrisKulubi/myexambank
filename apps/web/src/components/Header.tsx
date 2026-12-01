@@ -33,7 +33,8 @@ export default function Header() {
       {({ open }) => (
         <>
           <div className="flex items-center bg-white h-16 sm:h-20">
-            <div className="container px-4 sm:px-0">
+            {/* Full width: logo pinned to the left edge, account to the right edge. */}
+            <div className="w-full px-4 sm:px-6 lg:px-10">
               <div className="relative flex h-16 items-center justify-between">
                 <div className="flex sm:hidden shrink-0 items-center">
                   <Logo isMobile={true} />

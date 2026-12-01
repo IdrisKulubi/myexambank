@@ -12,7 +12,7 @@ const Hero = () => {
             </h2>
             <p className="font-montserrat sm:pb-16 max-w-[680px] text-black text-xl sm:text-3xl not-italic font-normal leading-[103.3%] tracking-[-0.5px] sm:tracking-[-0.75px] pb-11">
               Search past exams and CATs by course code or name, then open the
-              PDF instantly. No more hunting through group chats.
+              PDF instantly. No more hunting through group chats or the School ExamBank🥴
             </p>
             <Link href={"/papers"}>
               <button className="button gap-2.5 px-8 py-4 font-montserrat text-white text-xl sm:text-3xl not-italic font-semibold leading-[90.3%] tracking-[-0.5px] sm:tracking-[-0.75px]">

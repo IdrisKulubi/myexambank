@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import Image from "next/image";
+import BrandMark from "@/components/common/BrandMark";
 import { X } from "lucide-react";
 import GetAppDialog from "./GetAppDialog";
 
@@ -41,7 +41,7 @@ export default function AppBanner({ paperId }: { paperId?: string }) {
       {show && (
         <div className="border-b border-primary/15 bg-primary/5">
           <div className="container flex max-w-4xl items-center gap-3 px-4 py-2.5">
-            <Image src="/images/logo.png" alt="" width={28} height={28} className="h-7 w-7 shrink-0 rounded-[7px]" />
+            <BrandMark className="h-7 w-7 shrink-0" />
             <p className="min-w-0 flex-1 text-sm text-gray-800">
               <span className="font-semibold">Revise offline</span>
               <span className="hidden sm:inline"> with the MyExamHub app. Save papers and read them without data.</span>

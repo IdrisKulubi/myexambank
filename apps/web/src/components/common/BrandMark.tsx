@@ -4,9 +4,11 @@ import { useId } from "react";
 
 interface Props {
   className?: string;
-  /** Page colour. Defaults to navy ink. */
+  /** Draw on the brand-blue rounded tile (default). `false` gives the bare navy mark. */
+  tile?: boolean;
+  /** Page colour. Defaults to white on the tile, navy ink without it. */
   page?: string;
-  /** Lens colour. Defaults to brand blue. */
+  /** Lens colour. Defaults to pale blue on the tile, brand blue without it. */
   lens?: string;
   title?: string;
 }
@@ -16,8 +18,12 @@ interface Props {
  * Inline SVG, so it is sharp at every size and never served from a stale image cache.
  * The mask id is unique per instance; the header renders the logo twice (one copy hidden).
  */
-export default function BrandMark({ className, page = "#040218", lens = "#0D87E1", title }: Props) {
+export default function BrandMark({ className, tile = true, page, lens, title }: Props) {
   const mask = `brand-mark-${useId().replace(/:/g, "")}`;
+  // Tile: white page + pale lens on the brand-blue rounded square (same as the favicon).
+  // Plain: navy page + blue lens, for placing on a light surface without the tile.
+  page ??= tile ? "#FFFFFF" : "#040218";
+  lens ??= tile ? "#92C9F1" : "#0D87E1";
   return (
     <svg
       viewBox="0 0 100 100"
@@ -27,6 +33,8 @@ export default function BrandMark({ className, page = "#040218", lens = "#0D87E1
       aria-hidden={title ? undefined : true}
       focusable="false"
     >
+      {tile && <rect width="100" height="100" rx="22" fill="#0D87E1" />}
+      <g transform={tile ? "translate(13 13) scale(0.74)" : undefined}>
       <g transform="translate(0.9 1.3)">
         <defs>
           <mask id={mask} maskUnits="userSpaceOnUse" x="-20" y="-20" width="140" height="140">
@@ -46,6 +54,7 @@ export default function BrandMark({ className, page = "#040218", lens = "#0D87E1
           <circle cx="62" cy="62" r="12" strokeWidth="5.5" />
           <line x1="71.5" y1="71.5" x2="81" y2="81" strokeWidth="7" />
         </g>
+      </g>
       </g>
     </svg>
   );

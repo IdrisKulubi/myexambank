@@ -19,8 +19,8 @@ type NavigationItem = {
 };
 
 const navigation: NavigationItem[] = [
-  { name: "Features", href: "#Benefits" },
-  { name: "Reviews", href: "#reviews" },
+  { name: "How it works", href: "#how" },
+  { name: "Features", href: "#features" },
 ];
 
 export default function Header() {

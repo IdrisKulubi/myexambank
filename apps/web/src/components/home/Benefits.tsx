@@ -20,9 +20,9 @@ const benefits = [
     image: "/images/googleCalander.png",
   },
   {
-    title: "Council Uploads",
+    title: "Built by Students",
     description:
-      "The student council keeps the bank growing with new papers each semester.",
+      "Students keep the hub updated by uploading the papers they have. Got one we're missing? Add it and help the next batch.",
     image: "/images/bot.png",
   },
 ];

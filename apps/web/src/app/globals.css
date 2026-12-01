@@ -100,6 +100,13 @@
   }
 }
 
+/* HeroGraphic: lets the paper-stack gap animate smoothly. */
+@property --g {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 6px;
+}
+
 .linear_gradient {
   background: linear-gradient(
     267deg,
@@ -131,4 +138,28 @@
     #0983df 127.55%
   );
   box-shadow: 0px 4px 4px 0px rgba(0, 0, 0, 0.25);
+}
+
+/* Landing: drifting course-code strip */
+.marquee {
+  animation: marquee 40s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-25%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

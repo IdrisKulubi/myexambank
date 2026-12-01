@@ -1,4 +1,5 @@
 import React from "react";
+import Link from "next/link";
 import Logo from "../common/Logo";
 import Menu from "../common/Menu";
 
@@ -8,8 +9,8 @@ const menuItems = [
     url: "/",
   },
   {
-    title: "Benefits",
-    url: "#Benefits",
+    title: "Features",
+    url: "#features",
   },
   {
     title: "Papers",
@@ -17,6 +18,17 @@ const menuItems = [
   },
   
 ];
+
+const LegalLinks = () => (
+  <>
+    <Link href="/privacy" className="text-[#475467] hover:underline font-montserrat text-base font-medium">
+      Privacy
+    </Link>
+    <Link href="/terms" className="text-[#475467] hover:underline font-montserrat text-base font-medium">
+      Terms of Service
+    </Link>
+  </>
+);
 
 const Footer = () => {
   return (
@@ -34,9 +46,12 @@ const Footer = () => {
             <p className="text-gray-600 font-montserrat text-base not-italic font-normal leading-6">
               Past exams and CATs by course code or name, ready to open.
             </p>
-            <p className="text-gray-600 font-inter text-base not-italic font-normal leading-6">
-              © {new Date().getFullYear()} MyExamHub. All rights reserved.
-            </p>
+            <div className="flex items-center gap-6">
+              <LegalLinks />
+              <p className="text-gray-600 font-inter text-base not-italic font-normal leading-6">
+                © {new Date().getFullYear()} MyExamHub. All rights reserved.
+              </p>
+            </div>
           </div>
         </div>
       </div>
@@ -56,7 +71,10 @@ const Footer = () => {
             <Menu menuItems={menuItems} />
           </div>
         </div>
-        <p className="text-[#667085] font-inter text-center text-base not-italic font-light leading-[18px] py-11">
+        <div className="flex justify-center gap-6 pt-8">
+          <LegalLinks />
+        </div>
+        <p className="text-[#667085] font-inter text-center text-base not-italic font-light leading-[18px] pt-5 pb-11">
           © {new Date().getFullYear()} MyExamHub. All rights reserved. <br />
           <span className="mt-1">Built for Strathmore students</span>
         </p>

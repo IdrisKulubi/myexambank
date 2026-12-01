@@ -1,11 +1,11 @@
-import Image from "next/image";
 import Link from "next/link";
+import HeroGraphic from "./HeroGraphic";
 
 const Hero = () => {
   return (
     <section className="bg_image">
       <div className="container py-16 sm:py-36 px-6 sm:px-0">
-        <div className="flex sm:flex-wrap flex-nowrap justify-between items-center max-h-[690px] h-full">
+        <div className="flex flex-wrap justify-between items-center">
           <div className="">
             <h2 className="font-montserrat pb-7 sm:pb-[26px] text-black text-[44px] sm:text-[75px] not-italic font-medium leading-[111.3%] tracking-[-1.1px] sm:tracking-[-1.875px]">
               Every Strathmore <br /> past paper, searchable
@@ -14,33 +14,25 @@ const Hero = () => {
               Search past exams and CATs by course code or name, then open the
               PDF instantly. No more hunting through group chats or the School ExamBank🥴
             </p>
-            <Link href={"/papers"}>
-              <button className="button gap-2.5 px-8 py-4 font-montserrat text-white text-xl sm:text-3xl not-italic font-semibold leading-[90.3%] tracking-[-0.5px] sm:tracking-[-0.75px]">
-                Find a paper
-              </button>
-            </Link>
-          </div>
-          <div className="max-w-[570px] w-full h-full">
-            <div className="relative max-w-[570px] w-full h-[380px] sm:h-[680px]">
-              <div className="absolute z-10 inset-0 flex justify-center items-center bg-[#0983DF99] opacity-40 blur-[102px] rounded-[673px]">
-                <Image
-                  src={"/images/hero_image_bg.svg"}
-                  width={541}
-                  height={673}
-                  alt="hero"
-                  className="w-[344px] sm:w-[541px] "
-                />
-              </div>
-              <div className=" absolute z-50 inset-0 flex justify-center items-center">
-                <Image
-                  src={"/images/hero.png"}
-                  width={561}
-                  height={456}
-                  alt="hero"
-                  className="w-[357px] sm:w-[561px]"
-                />
-              </div>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link href={"/papers"}>
+                <button className="button gap-2.5 px-8 py-4 font-montserrat text-white text-xl sm:text-3xl not-italic font-semibold leading-[90.3%] tracking-[-0.5px] sm:tracking-[-0.75px]">
+                  Find a paper
+                </button>
+              </Link>
+              <Link
+                href={"/upload"}
+                className="rounded-lg border-2 border-primary bg-white/70 px-8 py-[14px] font-montserrat text-primary text-xl sm:text-3xl not-italic font-semibold leading-[90.3%] tracking-[-0.5px] sm:tracking-[-0.75px] transition-colors hover:bg-white"
+              >
+                Upload a paper
+              </Link>
             </div>
+            <p className="font-montserrat pt-4 text-[#475467] text-base sm:text-lg">
+              Got a paper that&apos;s missing? Upload it and help other students.
+            </p>
+          </div>
+          <div className="max-w-[570px] w-full mt-10 sm:mt-0">
+            <HeroGraphic />
           </div>
         </div>
       </div>

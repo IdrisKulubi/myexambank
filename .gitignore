@@ -45,3 +45,4 @@ yarn-error.log*
 
 # This repo uses pnpm; an npm lockfile breaks next build on Vercel
 package-lock.json
+.vercel

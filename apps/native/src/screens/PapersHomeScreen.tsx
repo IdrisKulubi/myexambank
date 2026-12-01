@@ -94,6 +94,23 @@ function SavedButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+/** Opens Upload a Paper. Dips on touch-down so the press registers instantly. */
+function UploadButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel="Upload a paper"
+      accessibilityHint="Opens a form to upload a PDF, Word file or photos"
+      style={({ pressed }) => pressed && { opacity: 0.6, transform: [{ scale: 0.92 }] }}
+    >
+      <Ionicons name="add" size={28} color={colors.tint} />
+    </Pressable>
+  );
+}
+
 function SectionTitle({ title, detail }: { title: string; detail?: string }) {
   const { type } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -254,17 +271,10 @@ export default function PapersHomeScreen() {
       <Stack.Screen
         options={{
           title: "Papers",
+          // Upload sits alone on the left; Saved and the account stay together on the right.
+          headerLeft: () => <UploadButton onPress={() => setUploading(true)} />,
           headerRight: () => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
-              <Pressable
-                onPress={() => setUploading(true)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel="Upload a paper"
-                style={({ pressed }) => pressed && { opacity: 0.6 }}
-              >
-                <Ionicons name="add-circle-outline" size={24} color={colors.tint} />
-              </Pressable>
               <SavedButton onPress={() => setShowSaved(true)} />
               <AccountButton />
             </View>

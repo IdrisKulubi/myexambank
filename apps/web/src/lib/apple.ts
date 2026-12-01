@@ -182,6 +182,73 @@ export async function revokeAppleToken(
   }
 }
 
+const APPLE_TOKEN_URL = `${APPLE_ISSUER}/auth/token`;
+
+/** Redacted summary of a token request: which client / redirect / secret claims were sent. Never the code or signature. */
+function describeTokenRequest(body: URLSearchParams): Record<string, unknown> {
+  const secret = body.get("client_secret");
+  let secretInfo: Record<string, unknown> = { present: false };
+  if (secret) {
+    try {
+      const [h, p] = secret.split(".");
+      const header = JSON.parse(Buffer.from(h, "base64url").toString());
+      const claims = JSON.parse(Buffer.from(p, "base64url").toString());
+      const now = Math.floor(Date.now() / 1000);
+      secretInfo = {
+        kid: header.kid,
+        alg: header.alg,
+        iss: claims.iss,
+        sub: claims.sub,
+        aud: claims.aud,
+        ageSeconds: now - claims.iat,
+        expiresInSeconds: claims.exp - now,
+      };
+    } catch {
+      secretInfo = { present: true, readable: false };
+    }
+  }
+  return {
+    grant_type: body.get("grant_type"),
+    client_id: body.get("client_id"),
+    redirect_uri: body.get("redirect_uri"),
+    has_code: body.has("code"),
+    has_code_verifier: body.has("code_verifier"),
+    client_secret: secretInfo,
+    sub_matches_client_id: secretInfo.sub === body.get("client_id"),
+  };
+}
+
+let tokenDiagnosticsInstalled = false;
+
+/**
+ * Logs a redacted description of any failed request to Apple's token endpoint, so an
+ * "invalid_client" from Better Auth shows exactly what was sent (client_id, redirect_uri,
+ * PKCE, secret claims). Wraps global fetch once; every other request passes straight through.
+ */
+export function installAppleTokenDiagnostics(): void {
+  if (tokenDiagnosticsInstalled || typeof globalThis.fetch !== "function") return;
+  tokenDiagnosticsInstalled = true;
+  const original = globalThis.fetch;
+  globalThis.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
+    const res = await original(input, init);
+    try {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      const raw = init?.body;
+      const body =
+        raw instanceof URLSearchParams ? raw : typeof raw === "string" ? new URLSearchParams(raw) : null;
+      if (url.startsWith(APPLE_TOKEN_URL) && !res.ok && body) {
+        const answer = await res.clone().text();
+        console.error(
+          `[auth] Apple token request failed (${res.status} ${answer.slice(0, 200)}). Sent: ${JSON.stringify(describeTokenRequest(body))}`,
+        );
+      }
+    } catch {
+      // diagnostics must never break sign-in
+    }
+    return res;
+  };
+}
+
 export type AppleProviderConfig = {
   clientId: string;
   clientSecret: string;

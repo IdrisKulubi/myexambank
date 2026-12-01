@@ -4,7 +4,7 @@ import { expo } from "@better-auth/expo";
 import { db } from "./db";
 import * as schema from "@/db/schema";
 import { WEB_CORS_ORIGINS } from "./web-cors-origins";
-import { getAppleProviderConfig } from "./apple";
+import { getAppleProviderConfig, installAppleTokenDiagnostics } from "./apple";
 
 const MOBILE_TRUSTED_ORIGINS = [
   // Mobile app scheme (MUST match app.json "expo.scheme" and expoClient.scheme)
@@ -30,6 +30,8 @@ const TRUSTED_ORIGINS = Array.from(
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
 const appleConfig = getAppleProviderConfig();
+// Explains Apple token-exchange failures (e.g. invalid_client) in the logs, redacted.
+if (appleConfig) installAppleTokenDiagnostics();
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {

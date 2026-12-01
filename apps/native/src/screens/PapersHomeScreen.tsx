@@ -9,7 +9,7 @@ import {
   Text,
   View,
 } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type Href, Stack, useRouter } from "expo-router";
 import { authClient } from "../lib/auth-client";
@@ -18,6 +18,8 @@ import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import OfflineBanner from "../components/OfflineBanner";
+import SavedPapersSheet from "../components/SavedPapersSheet";
+import { useSavedPapers } from "../lib/saved";
 import { useIsOnline } from "../lib/connectivity";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
@@ -69,6 +71,24 @@ function AccountButton() {
           <Text style={styles.avatarText}>{initials(user?.name) || "?"}</Text>
         </View>
       )}
+    </Pressable>
+  );
+}
+
+/** Opens Saved Papers straight from the Papers tab; filled when something is saved. */
+function SavedButton({ onPress }: { onPress: () => void }) {
+  const { colors } = useTheme();
+  const { data } = useSavedPapers();
+  const count = data?.length ?? 0;
+  return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      accessibilityRole="button"
+      accessibilityLabel={count ? `Saved papers, ${count}` : "Saved papers"}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
+      <Ionicons name={count ? "bookmark" : "bookmark-outline"} size={22} color={colors.tint} />
     </Pressable>
   );
 }
@@ -136,6 +156,7 @@ export default function PapersHomeScreen() {
   const { colors } = useTheme();
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [showSaved, setShowSaved] = useState(false);
   const query = useDebounced(search.trim());
 
   const results = useQuery({
@@ -231,7 +252,12 @@ export default function PapersHomeScreen() {
       <Stack.Screen
         options={{
           title: "Papers",
-          headerRight: () => <AccountButton />,
+          headerRight: () => (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+              <SavedButton onPress={() => setShowSaved(true)} />
+              <AccountButton />
+            </View>
+          ),
           headerSearchBarOptions: {
             placeholder: "Course code or name",
             autoCapitalize: "characters",
@@ -281,6 +307,7 @@ export default function PapersHomeScreen() {
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: colors.groupedBackground }}
       />
+      <SavedPapersSheet visible={showSaved} onClose={() => setShowSaved(false)} />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useRef } from "react";
 import { FlatList, Modal, Platform, Pressable, RefreshControl, StatusBar, StyleSheet, Text, View } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { type Href, useRouter } from "expo-router";
@@ -26,13 +26,35 @@ export default function SavedPapersSheet({ visible, onClose }: { visible: boolea
   const saved = useSavedPapers();
   const papers = saved.data ?? [];
 
+  // The paper is pushed only after the sheet has finished sliding away
+  // (iOS onDismiss). Navigating while the sheet is still presented can leave
+  // it stranded on screen. Android has no onDismiss, so push right away there.
+  const pending = useRef<string | null>(null);
+
   function openPaper(id: string) {
-    onClose();
-    router.push(`/papers/${id}` as Href);
+    if (Platform.OS === "ios") {
+      pending.current = id;
+      onClose();
+    } else {
+      onClose();
+      router.push(`/papers/${id}` as Href);
+    }
+  }
+
+  function onDismiss() {
+    const id = pending.current;
+    pending.current = null;
+    if (id) router.push(`/papers/${id}` as Href);
   }
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={onClose}
+      onDismiss={onDismiss}
+    >
       <PaperPeekProvider>
         <View style={styles.container}>
           <View style={styles.topBar}>

@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Alert, Modal, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { FullWindowOverlay } from "react-native-screens";
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -152,8 +153,10 @@ function PeekOverlay({ req, onGone }: { req: PeekRequest; onGone: () => void }) 
   }
 
   function onOpen() {
-    dismiss();
-    req.onOpen();
+    // Navigate only once this overlay is fully gone. If the row lives inside a
+    // sheet, opening closes that sheet, and iOS can't dismiss a sheet while it
+    // is still presenting this overlay (it gets stuck on screen, empty).
+    dismiss(req.onOpen);
   }
 
   function onDownload() {
@@ -202,14 +205,7 @@ function PeekOverlay({ req, onGone }: { req: PeekRequest; onGone: () => void }) 
   ];
 
   return (
-    <Modal
-      transparent
-      visible
-      animationType="none"
-      statusBarTranslucent
-      navigationBarTranslucent
-      onRequestClose={() => dismiss()}
-    >
+    <OverlayHost onRequestClose={() => dismiss()}>
       <Animated.View style={[StyleSheet.absoluteFill, scrimStyle]}>
         <Pressable
           style={[StyleSheet.absoluteFill, { backgroundColor: isDark ? "rgba(0,0,0,0.55)" : "rgba(0,0,0,0.22)" }]}
@@ -274,6 +270,38 @@ function PeekOverlay({ req, onGone }: { req: PeekRequest; onGone: () => void }) 
         ))}
         </View>
       </Animated.View>
+    </OverlayHost>
+  );
+}
+
+/**
+ * iOS: a FullWindowOverlay draws in its own window above everything (tab bar,
+ * sheets) without *presenting* a view controller. That matters: a presented
+ * modal here would sit in iOS's presentation chain, and anything presented
+ * right after the menu closes (the in-app PDF browser, a share sheet, closing
+ * the Saved sheet) could get stuck half-shown and empty.
+ * Android: a transparent Modal is a plain dialog and has no such problem.
+ */
+function OverlayHost({ children, onRequestClose }: { children: React.ReactNode; onRequestClose: () => void }) {
+  if (Platform.OS === "ios") {
+    return (
+      <FullWindowOverlay>
+        <View style={StyleSheet.absoluteFill} accessibilityViewIsModal>
+          {children}
+        </View>
+      </FullWindowOverlay>
+    );
+  }
+  return (
+    <Modal
+      transparent
+      visible
+      animationType="none"
+      statusBarTranslucent
+      navigationBarTranslucent
+      onRequestClose={onRequestClose}
+    >
+      {children}
     </Modal>
   );
 }

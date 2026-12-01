@@ -28,7 +28,8 @@ import FadingScrollBox from "../components/FadingScrollBox";
 import OfflineBanner from "../components/OfflineBanner";
 import { useIsOnline } from "../lib/connectivity";
 import { getOfflineCopy, openOfflineCopy, savePaperToDevice, useOfflineCopy } from "../lib/download";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /** About 5½ rows: the cut-off row hints that the box scrolls. */
 const SITTINGS_BOX_HEIGHT = 340;
@@ -56,6 +57,8 @@ function ActionButton({
   busy: boolean;
   disabled?: boolean;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const reducedMotion = useReducedMotion();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
@@ -92,6 +95,8 @@ function ActionButton({
 }
 
 export default function PaperScreen() {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const { paperId } = useLocalSearchParams<{ paperId: string }>();
   const paperQuery = useQuery({
@@ -268,7 +273,7 @@ export default function PaperScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   hero: {
     marginHorizontal: grouped.inset,
     marginTop: 8,

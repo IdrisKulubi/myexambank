@@ -2,7 +2,7 @@ import { ActivityIndicator, View } from "react-native";
 import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { authClient } from "../../lib/auth-client";
-import { colors } from "../../theme/ios";
+import { useTheme } from "../../theme/ThemeProvider";
 
 /*
  * Signed-in app: native tab bar.
@@ -13,6 +13,7 @@ import { colors } from "../../theme/ios";
  */
 export default function AppLayout() {
   const { data: session, isPending } = authClient.useSession();
+  const { colors } = useTheme();
 
   if (isPending) {
     return (

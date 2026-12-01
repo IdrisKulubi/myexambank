@@ -21,13 +21,20 @@ import { clearQueryCache } from "../lib/offline-cache";
 import { clearOfflinePapers } from "../lib/download";
 import { deleteAccount, getMe, NetworkError } from "../lib/api";
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../lib/links";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { type ThemePreference, useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import ReportProblemSheet from "../components/ReportProblemSheet";
 
 /*
  * Me tab, grouped like iOS Settings: profile, help, legal, account actions
  * (sign out / delete account, App Store guideline 5.1.1(v)) and About last.
  */
+
+const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: "system", label: "Automatic" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
+];
 
 const ROLE_LABEL: Record<string, string> = {
   uploader: "Student council uploader",
@@ -44,6 +51,7 @@ function initials(name?: string | null) {
 }
 
 function Section({ title, footer, children }: { title?: string; footer?: string; children: React.ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   const rows = React.Children.toArray(children).filter(Boolean);
   return (
     <View>
@@ -75,6 +83,9 @@ type RowProps = RowPosition & {
   destructive?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
+  /** Selection row (Appearance): shows a checkmark when true, radio semantics. */
+  checked?: boolean;
+  selectable?: boolean;
 };
 
 /** Plain text row as in iOS Settings > General > About: no icons, chevron for links. */
@@ -86,9 +97,13 @@ function Row({
   destructive,
   loading,
   accessibilityHint,
+  checked,
+  selectable,
   first,
   last,
 }: RowProps) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const content = (
     <View style={[styles.rowBody, centered && { justifyContent: "center" }, !last && styles.separator]}>
       {loading ? (
@@ -106,7 +121,8 @@ function Row({
           {value}
         </Text>
       ) : null}
-      {onPress && !centered ? <Feather name="chevron-right" size={20} color={colors.tertiaryLabel} /> : null}
+      {selectable && checked ? <Feather name="check" size={20} color={colors.tint} /> : null}
+      {onPress && !centered && !selectable ? <Feather name="chevron-right" size={20} color={colors.tertiaryLabel} /> : null}
     </View>
   );
 
@@ -122,10 +138,10 @@ function Row({
     <Pressable
       onPress={onPress}
       disabled={loading}
-      accessibilityRole={centered ? "button" : "link"}
+      accessibilityRole={selectable ? "radio" : centered ? "button" : "link"}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ busy: !!loading }}
+      accessibilityState={{ busy: !!loading, selected: selectable ? !!checked : undefined }}
       style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: colors.cellPressed }]}
     >
       {content}
@@ -141,7 +157,10 @@ function openMail(subject: string, body = "") {
 }
 
 export default function MeScreen() {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const queryClient = useQueryClient();
+  const { preference, setPreference } = useTheme();
   const { data: session } = authClient.useSession();
   const user = session?.user;
   const me = useQuery({ queryKey: ["me"], queryFn: getMe });
@@ -224,6 +243,21 @@ export default function MeScreen() {
           ) : null}
         </View>
 
+        <Section
+          title="Appearance"
+          footer={preference === "system" ? "Matches your phone's light or dark setting." : undefined}
+        >
+          {APPEARANCE_OPTIONS.map((o) => (
+            <Row
+              key={o.value}
+              label={o.label}
+              selectable
+              checked={preference === o.value}
+              onPress={() => setPreference(o.value)}
+            />
+          ))}
+        </Section>
+
         <Section title="Help & Feedback">
           <Row
             label="Contact Support"
@@ -269,7 +303,7 @@ export default function MeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   profile: { alignItems: "center", paddingTop: 8, paddingBottom: 4, paddingHorizontal: 24 },
   avatar: { width: 84, height: 84, borderRadius: 42 },
   avatarFallback: { backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },

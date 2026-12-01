@@ -3,7 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
 import * as WebBrowser from "expo-web-browser";
 import { Stack } from "expo-router";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /*
  * Perks tab: offers a student email / student status unlocks.
@@ -227,6 +228,8 @@ const SECTIONS: { title: string; perks: Perk[] }[] = [
 ];
 
 function PerkRow({ perk, first, last }: { perk: Perk; first: boolean; last: boolean }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       onPress={() => void WebBrowser.openBrowserAsync(perk.url)}
@@ -259,6 +262,8 @@ function PerkRow({ perk, first, last }: { perk: Perk; first: boolean; last: bool
 }
 
 export default function PerksScreen() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <>
       <Stack.Screen options={{ title: "Perks" }} />
@@ -291,7 +296,7 @@ export default function PerksScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   intro: {
     ...StyleSheet.flatten(type.subheadline),
     paddingHorizontal: grouped.inset + 4,

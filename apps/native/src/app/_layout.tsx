@@ -11,6 +11,7 @@ import { isApiError, NetworkError } from "../lib/api";
 import { API_URL } from "../lib/auth-client";
 import { probeConnection } from "../lib/connectivity";
 import { persistQueryCache, restoreQueryCache } from "../lib/offline-cache";
+import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
 
 // Apps are always edge-to-edge (RN 0.88+).
 //  - Signed-in app: content runs under the status bar; each tab's native
@@ -19,9 +20,12 @@ import { persistQueryCache, restoreQueryCache } from "../lib/offline-cache";
 function AppShell() {
   const { top } = useSafeAreaInsets();
   const isAuth = useSegments()[0] === "(auth)";
+  const { isDark, colors } = useTheme();
+  // The sign-in screen is always the light, white brand screen.
+  const lightContent = isDark && !isAuth;
   return (
-    <View style={{ flex: 1 }}>
-      <StatusBar barStyle="dark-content" />
+    <View style={{ flex: 1, backgroundColor: isAuth ? "#FFFFFF" : colors.groupedBackground }}>
+      <StatusBar barStyle={lightContent ? "light-content" : "dark-content"} />
       {isAuth ? <View style={{ height: top, backgroundColor: "#FFFFFF" }} /> : null}
       <Stack screenOptions={{ headerShown: false }} />
     </View>
@@ -90,13 +94,17 @@ export default function RootLayout() {
     MLight: require("../assets/fonts/Montserrat-Light.ttf"),
   });
 
-  if (!loaded || !cacheReady) return null;
-
   return (
     <SafeAreaProvider>
-      <QueryClientProvider client={queryClient}>
-        <AppShell />
-      </QueryClientProvider>
+      <ThemeProvider>
+        {(themeReady) =>
+          loaded && cacheReady && themeReady ? (
+            <QueryClientProvider client={queryClient}>
+              <AppShell />
+            </QueryClientProvider>
+          ) : null
+        }
+      </ThemeProvider>
     </SafeAreaProvider>
   );
 }

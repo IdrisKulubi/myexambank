@@ -3,7 +3,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-nati
 import { Feather } from "@expo/vector-icons";
 import { API_URL } from "../lib/auth-client";
 import { probeConnection, useIsOnline } from "../lib/connectivity";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /**
  * Quiet notice shown only while the API is unreachable. It explains what the
@@ -11,6 +12,8 @@ import { colors, grouped, type } from "../theme/ios";
  * by itself as soon as any request succeeds.
  */
 export default function OfflineBanner({ detail = "Showing saved papers." }: { detail?: string }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const online = useIsOnline();
   const [checking, setChecking] = useState(false);
   if (online) return null;
@@ -46,7 +49,7 @@ export default function OfflineBanner({ detail = "Showing saved papers." }: { de
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   banner: {
     flexDirection: "row",
     alignItems: "center",

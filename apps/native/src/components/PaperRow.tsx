@@ -1,7 +1,8 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { Feather } from "@expo/vector-icons";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import type { Paper } from "../lib/types";
 
 /**
@@ -28,6 +29,8 @@ export default function PaperRow({
   current?: boolean;
   busy?: boolean;
 }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const title = showCourse ? paper.courseName : (paper.sitting ?? paper.fileName);
   return (
     <Pressable
@@ -75,7 +78,7 @@ export default function PaperRow({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   row: {
     marginHorizontal: grouped.inset,
     backgroundColor: colors.cell,

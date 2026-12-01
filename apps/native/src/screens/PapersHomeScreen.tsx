@@ -19,7 +19,8 @@ import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import OfflineBanner from "../components/OfflineBanner";
 import { useIsOnline } from "../lib/connectivity";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /*
  * Papers (home) tab.
@@ -49,6 +50,7 @@ function initials(name?: string | null) {
 }
 
 function AccountButton() {
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const user = session?.user;
@@ -72,6 +74,8 @@ function AccountButton() {
 }
 
 function SectionTitle({ title, detail }: { title: string; detail?: string }) {
+  const { type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.sectionTitle}>
       <Text style={type.title2} accessibilityRole="header">
@@ -83,6 +87,7 @@ function SectionTitle({ title, detail }: { title: string; detail?: string }) {
 }
 
 function SkeletonRows() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View accessibilityLabel="Loading papers">
       {Array.from({ length: 7 }).map((_, i) => (
@@ -111,6 +116,8 @@ function Message({ icon, title, body, action }: {
   body?: string;
   action?: { label: string; onPress: () => void };
 }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.message}>
       <Feather name={icon} size={36} color={colors.tertiaryLabel} />
@@ -126,6 +133,7 @@ function Message({ icon, title, body, action }: {
 }
 
 export default function PapersHomeScreen() {
+  const { colors } = useTheme();
   const router = useRouter();
   const [search, setSearch] = useState("");
   const query = useDebounced(search.trim());
@@ -276,7 +284,7 @@ export default function PapersHomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   avatar: { width: 32, height: 32, borderRadius: 16 },
   avatarFallback: { backgroundColor: colors.tint, alignItems: "center", justifyContent: "center" },
   avatarText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },

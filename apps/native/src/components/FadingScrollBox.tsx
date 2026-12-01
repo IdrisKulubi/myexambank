@@ -7,7 +7,8 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
-import { colors, grouped } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /*
  * A rounded card whose content scrolls inside it, like a picker wheel: the top
@@ -17,8 +18,6 @@ import { colors, grouped } from "../theme/ios";
  */
 
 const FADE = 36; // px of shading at each edge
-const SHADE = "rgba(60,60,67,0.10)"; // systemGray-ish, just a touch darker than the card
-const CLEAR = "rgba(255,255,255,0)";
 
 export default function FadingScrollBox({
   maxHeight,
@@ -29,6 +28,8 @@ export default function FadingScrollBox({
   style?: StyleProp<ViewStyle>;
   children: React.ReactNode;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const offset = useSharedValue(0);
   const contentH = useSharedValue(0);
   const boxH = useSharedValue(0);
@@ -67,16 +68,16 @@ export default function FadingScrollBox({
         {children}
       </Animated.ScrollView>
       <Animated.View pointerEvents="none" style={[styles.edge, styles.top, topStyle]}>
-        <LinearGradient colors={[SHADE, CLEAR]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[colors.edgeShade, colors.edgeClear]} style={StyleSheet.absoluteFill} />
       </Animated.View>
       <Animated.View pointerEvents="none" style={[styles.edge, styles.bottom, bottomStyle]}>
-        <LinearGradient colors={[CLEAR, SHADE]} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={[colors.edgeClear, colors.edgeShade]} style={StyleSheet.absoluteFill} />
       </Animated.View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   box: {
     marginHorizontal: grouped.inset,
     borderRadius: grouped.radius,

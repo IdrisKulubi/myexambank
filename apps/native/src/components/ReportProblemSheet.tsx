@@ -15,7 +15,8 @@ import {
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { NetworkError, reportProblem, type ProblemCategory } from "../lib/api";
-import { colors, grouped, type } from "../theme/ios";
+import { grouped, type Colors, type TextStyles } from "../theme/ios";
+import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /*
  * Report a Problem, presented as a native iOS page sheet (swipe down to dismiss,
@@ -61,6 +62,8 @@ function ease() {
 }
 
 export default function ReportProblemSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [category, setCategory] = useState<ProblemCategory | null>(null);
   const [paperRef, setPaperRef] = useState("");
   const [message, setMessage] = useState("");
@@ -272,7 +275,7 @@ export default function ReportProblemSheet({ visible, onClose }: { visible: bool
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.groupedBackground, paddingTop: ANDROID_TOP },
   navBar: {
     height: 56,

@@ -8,6 +8,7 @@ import {
   type Paper,
 } from "@/lib/api-client";
 import PaperRow from "./PaperRow";
+import LogoLoader from "@/components/common/LogoLoader";
 
 const PAGE_SIZE = 30;
 
@@ -43,6 +44,14 @@ function Message({ children }: { children: React.ReactNode }) {
   return <p className="px-6 py-10 text-center text-gray-500">{children}</p>;
 }
 
+function Loading({ label }: { label: string }) {
+  return (
+    <div className="flex justify-center px-6 py-10">
+      <LogoLoader size={48} label={label} />
+    </div>
+  );
+}
+
 function SearchResults({ q }: { q: string }) {
   const [state, setState] = useState<{
     q: string;
@@ -74,7 +83,7 @@ function SearchResults({ q }: { q: string }) {
   return (
     <ListShell title={`Results for “${q}”`}>
       {loading ? (
-        <Message>Searching…</Message>
+        <Loading label="Searching" />
       ) : state.error ? (
         <Message>{state.error}</Message>
       ) : state.papers && state.papers.length === 0 ? (
@@ -153,7 +162,7 @@ function LatestPapers() {
           </button>
         </div>
       ) : loading && papers.length === 0 ? (
-        <Message>Loading papers…</Message>
+        <Loading label="Loading papers" />
       ) : papers.length === 0 ? (
         <Message>No papers yet.</Message>
       ) : nextCursor ? (
@@ -162,9 +171,9 @@ function LatestPapers() {
             type="button"
             onClick={() => void load(nextCursor)}
             disabled={loading}
-            className="rounded-lg border border-primary px-5 py-2 font-montserrat text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white disabled:opacity-60"
+            className="inline-flex min-h-[38px] min-w-[118px] items-center justify-center rounded-lg border border-primary px-5 py-2 font-montserrat text-sm font-semibold text-primary transition-colors hover:bg-primary hover:text-white disabled:hover:bg-transparent disabled:hover:text-primary"
           >
-            {loading ? "Loading…" : "Load more"}
+            {loading ? <LogoLoader size={22} label="Loading more papers" /> : "Load more"}
           </button>
         </div>
       ) : null}

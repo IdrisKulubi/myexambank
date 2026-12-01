@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Image,
   Pressable,
@@ -17,6 +16,7 @@ import { listPapers, searchPapers } from "../lib/api";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
+import LogoLoader from "../components/LogoLoader";
 import OfflineBanner from "../components/OfflineBanner";
 import SavedPapersSheet from "../components/SavedPapersSheet";
 import { useSavedPapers } from "../lib/saved";
@@ -288,7 +288,7 @@ export default function PapersHomeScreen() {
         ListEmptyComponent={empty ?? undefined}
         ListFooterComponent={
           !searching && recent.isFetchingNextPage ? (
-            <ActivityIndicator style={{ marginVertical: 20 }} color={colors.tint} />
+            <LogoLoader size={32} style={{ marginVertical: 20 }} label="Loading more papers" />
           ) : (
             <View style={{ height: 24 }} />
           )

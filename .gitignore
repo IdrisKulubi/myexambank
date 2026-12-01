@@ -40,5 +40,8 @@ yarn-error.log*
 # downloaded exam papers (large, not for git)
 /data/
 
+# logo design workspace (concept page, SVG masters, export script) — local only
+/design/
+
 # This repo uses pnpm; an npm lockfile breaks next build on Vercel
 package-lock.json

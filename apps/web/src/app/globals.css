@@ -69,6 +69,37 @@
   }
 }
 
+/* LogoLoader: the lens searches the page (rest → over the text lines → back). */
+.logo-scan {
+  animation: logo-scan 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+@keyframes logo-scan {
+  0%,
+  12%,
+  100% {
+    transform: translate(0, 0);
+  }
+  42% {
+    transform: translate(-20px, -24px);
+  }
+  70% {
+    transform: translate(-4px, -14px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-scan {
+    animation: none;
+  }
+  .logo-loader {
+    animation: logo-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes logo-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
 .linear_gradient {
   background: linear-gradient(
     267deg,

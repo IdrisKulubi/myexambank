@@ -1,4 +1,5 @@
-import { ActivityIndicator, View } from "react-native";
+import { View } from "react-native";
+import LogoLoader from "../../components/LogoLoader";
 import { Redirect } from "expo-router";
 import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { authClient } from "../../lib/auth-client";
@@ -19,7 +20,7 @@ export default function AppLayout() {
   if (isPending) {
     return (
       <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.groupedBackground }}>
-        <ActivityIndicator color={colors.tint} />
+        <LogoLoader size={72} />
       </View>
     );
   }

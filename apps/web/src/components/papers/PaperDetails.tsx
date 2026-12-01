@@ -12,6 +12,7 @@ import {
   type Paper,
 } from "@/lib/api-client";
 import PaperRow, { KindBadge, paperSitting } from "./PaperRow";
+import LogoLoader from "@/components/common/LogoLoader";
 
 type Load<T> =
   | { status: "loading" }
@@ -51,7 +52,9 @@ function SittingsList({ paper }: { paper: Paper }) {
       </h2>
       <div className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-sm">
         {state.status === "loading" ? (
-          <p className="px-6 py-8 text-center text-gray-500">Loading…</p>
+          <div className="flex justify-center px-6 py-8">
+            <LogoLoader size={40} label="Loading sittings" />
+          </div>
         ) : state.status === "error" ? (
           <p className="px-6 py-8 text-center text-gray-500">{state.message}</p>
         ) : state.data.length === 0 ? (
@@ -141,7 +144,9 @@ export default function PaperDetails({ id }: { id: string }) {
     return (
       <div>
         {back}
-        <div className="mt-6 h-48 animate-pulse rounded-2xl bg-white" />
+        <div className="mt-6 flex h-48 items-center justify-center rounded-2xl bg-white">
+          <LogoLoader size={56} label="Loading paper" />
+        </div>
       </div>
     );
   }

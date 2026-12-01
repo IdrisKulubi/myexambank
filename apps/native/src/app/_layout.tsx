@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useFonts } from "expo-font";
+import * as SplashScreen from "expo-splash-screen";
 import { Stack, useSegments } from "expo-router";
 import { AppState, StatusBar, View } from "react-native";
 import {
@@ -12,6 +13,10 @@ import { API_URL } from "../lib/auth-client";
 import { probeConnection } from "../lib/connectivity";
 import { persistQueryCache, restoreQueryCache } from "../lib/offline-cache";
 import { ThemeProvider, useTheme } from "../theme/ThemeProvider";
+import AppIntro from "../components/AppIntro";
+
+// Keep the native splash up until AppIntro mounts and takes over from it.
+void SplashScreen.preventAutoHideAsync();
 
 // Apps are always edge-to-edge (RN 0.88+).
 //  - Signed-in app: content runs under the status bar; each tab's native
@@ -94,16 +99,25 @@ export default function RootLayout() {
     MLight: require("../assets/fonts/Montserrat-Light.ttf"),
   });
 
+  const [showIntro, setShowIntro] = useState(true);
+  const hideIntro = useCallback(() => setShowIntro(false), []);
+
   return (
     <SafeAreaProvider>
       <ThemeProvider>
-        {(themeReady) =>
-          loaded && cacheReady && themeReady ? (
-            <QueryClientProvider client={queryClient}>
-              <AppShell />
-            </QueryClientProvider>
-          ) : null
-        }
+        {(themeReady) => {
+          const ready = loaded && cacheReady && themeReady;
+          return (
+            <View style={{ flex: 1 }}>
+              {ready ? (
+                <QueryClientProvider client={queryClient}>
+                  <AppShell />
+                </QueryClientProvider>
+              ) : null}
+              {showIntro ? <AppIntro ready={ready} onDone={hideIntro} /> : null}
+            </View>
+          );
+        }}
       </ThemeProvider>
     </SafeAreaProvider>
   );

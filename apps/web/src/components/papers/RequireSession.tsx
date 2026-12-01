@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
+import LogoLoader from "@/components/common/LogoLoader";
 
 /** Client-side gate: redirects to /sign-in when there is no session. */
 export default function RequireSession({ children }: { children: ReactNode }) {
@@ -16,10 +17,7 @@ export default function RequireSession({ children }: { children: ReactNode }) {
   if (isPending || !session) {
     return (
       <div className="flex justify-center py-24">
-        <div
-          className="h-8 w-8 animate-spin rounded-full border-4 border-primary/20 border-t-primary"
-          aria-label="Loading"
-        />
+        <LogoLoader size={64} />
       </div>
     );
   }

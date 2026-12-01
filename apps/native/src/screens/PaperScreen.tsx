@@ -24,6 +24,7 @@ import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { getDownloadUrl, getPaper, isApiError, NetworkError, papersByCourse } from "../lib/api";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
+import LogoLoader from "../components/LogoLoader";
 import FadingScrollBox from "../components/FadingScrollBox";
 import OfflineBanner from "../components/OfflineBanner";
 import BookmarkButton from "../components/BookmarkButton";
@@ -197,7 +198,7 @@ export default function PaperScreen() {
       >
         <OfflineBanner />
         {paperQuery.isPending ? (
-          <ActivityIndicator style={{ marginTop: 60 }} color={colors.tint} />
+          <LogoLoader size={56} style={{ marginTop: 60 }} label="Loading paper" />
         ) : !paper ? (
           <View style={styles.message}>
             <Feather name={notFound ? "file-minus" : "wifi-off"} size={36} color={colors.tertiaryLabel} />
@@ -278,7 +279,7 @@ export default function PaperScreen() {
               ))}
             </FadingScrollBox>
             {others.isPending && courseCode ? (
-              <ActivityIndicator style={{ marginTop: 16 }} color={colors.tint} />
+              <LogoLoader size={32} style={{ marginTop: 16 }} label="Loading sittings" />
             ) : null}
           </>
         )}

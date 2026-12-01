@@ -1,10 +1,10 @@
-import { asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest } from "@/lib/http";
-import { normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
+import { isPublished, normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,7 @@ export async function GET(req: Request) {
   const rows = await db
     .select(paperColumns)
     .from(papers)
-    .where(eq(papers.courseCode, code))
+    .where(and(isPublished, eq(papers.courseCode, code)))
     .orderBy(
       sql`${papers.year} desc nulls last`,
       desc(papers.createdAt),

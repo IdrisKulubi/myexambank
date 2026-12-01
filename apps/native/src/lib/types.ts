@@ -18,6 +18,12 @@ export type Paper = {
   createdAt: string; // ISO
 };
 
+/** Review state of an upload. Only "approved" papers appear in search. */
+export type PaperStatus = "pending" | "approved" | "rejected";
+
+/** One of the signed-in student's uploads (GET /api/uploads/mine). */
+export type MyUpload = Paper & { status: PaperStatus; reviewNote: string | null };
+
 export type Me = {
   id: string;
   name: string;

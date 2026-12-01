@@ -4,7 +4,7 @@ import { z } from "zod";
 import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest, isUuid } from "@/lib/http";
-import { decodeCursor, encodeCursor, paperColumns, toPaper } from "@/lib/papers";
+import { decodeCursor, encodeCursor, isPublished, paperColumns, toPaper } from "@/lib/papers";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export async function GET(req: Request) {
   const rows = await db
     .select(paperColumns)
     .from(papers)
-    .where(where)
+    .where(and(isPublished, where))
     .orderBy(sql`${papers.year} desc nulls last`, asc(papers.id))
     .limit(limit + 1);
 

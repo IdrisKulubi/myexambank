@@ -80,8 +80,13 @@ type Me = { id: string; name: string; email: string; image: string | null; role:
 | GET | `/api/papers/by-course` | `?code=BEE%203102` | `{ papers: Paper[] }` newest first, max 100 |
 | GET | `/api/papers/:id` | – | `{ paper: Paper }` or 404 |
 | POST | `/api/papers/:id/download` | – | `{ url: string, expiresIn: 3600 }` |
-| POST | `/api/uploads/presign` | `{ fileName, contentType }` (role uploader/admin) | `{ url, key }` (PUT the file to `url`) |
-| POST | `/api/uploads` | `{ key, fileName, courseCode, courseName, year, month?, kind }` | `{ paper: Paper }` |
+| POST | `/api/uploads/presign` | `{ fileName, contentType }` (any signed-in user; PDF, Word, JPEG, PNG) | `{ url, key }` (PUT the file to `url`) |
+| POST | `/api/uploads` | `{ key, fileName, courseCode, courseName, year, month?, kind }` **or** `{ pages: key[] (JPEG/PNG, ≤30), courseCode, … }` → photos joined into one PDF | `{ paper: Paper, status, reviewNote }` |
+| GET | `/api/uploads/mine` | – | `{ uploads: (Paper & { status, reviewNote })[] }` newest first |
+| GET | `/api/admin/uploads` | `?status=pending\|approved\|rejected` (admin) | `{ uploads: [...] }` with `uploader` |
+| PATCH | `/api/admin/uploads/:id` | `{ action: "approve"\|"reject", note?, edits? }` (admin) | `{ upload }` |
+
+**Review:** papers have `status` `pending | approved | rejected`. Student uploads start `pending`; admin/uploader uploads are `approved` at once. Only `approved` papers appear in list, search, by-course and saved; a non-approved paper's `GET /:id` and download work only for its uploader and admins (404 otherwise).
 
 `r2Key` is never sent to clients.
 

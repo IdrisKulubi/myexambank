@@ -1,8 +1,8 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { papers, savedPapers } from "@/db/schema";
 import { db } from "@/lib/db";
-import { paperColumns, toPaper } from "@/lib/papers";
+import { isPublished, paperColumns, toPaper } from "@/lib/papers";
 import { requireSession } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     .select(paperColumns)
     .from(savedPapers)
     .innerJoin(papers, eq(papers.id, savedPapers.paperId))
-    .where(eq(savedPapers.userId, g.session.user.id))
+    .where(and(eq(savedPapers.userId, g.session.user.id), isPublished))
     .orderBy(desc(savedPapers.createdAt))
     .limit(MAX_SAVED);
 

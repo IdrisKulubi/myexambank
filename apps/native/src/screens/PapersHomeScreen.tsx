@@ -19,6 +19,7 @@ import PaperRow from "../components/PaperRow";
 import LogoLoader from "../components/LogoLoader";
 import OfflineBanner from "../components/OfflineBanner";
 import SavedPapersSheet from "../components/SavedPapersSheet";
+import UploadSheet from "../components/UploadSheet";
 import { useSavedPapers } from "../lib/saved";
 import { useIsOnline } from "../lib/connectivity";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
@@ -157,6 +158,7 @@ export default function PapersHomeScreen() {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [showSaved, setShowSaved] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const query = useDebounced(search.trim());
 
   const results = useQuery({
@@ -254,6 +256,15 @@ export default function PapersHomeScreen() {
           title: "Papers",
           headerRight: () => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
+              <Pressable
+                onPress={() => setUploading(true)}
+                hitSlop={10}
+                accessibilityRole="button"
+                accessibilityLabel="Upload a paper"
+                style={({ pressed }) => pressed && { opacity: 0.6 }}
+              >
+                <Ionicons name="add-circle-outline" size={24} color={colors.tint} />
+              </Pressable>
               <SavedButton onPress={() => setShowSaved(true)} />
               <AccountButton />
             </View>
@@ -308,6 +319,14 @@ export default function PapersHomeScreen() {
         style={{ backgroundColor: colors.groupedBackground }}
       />
       <SavedPapersSheet visible={showSaved} onClose={() => setShowSaved(false)} />
+      <UploadSheet
+        visible={uploading}
+        onClose={() => setUploading(false)}
+        onShowUploads={() => {
+          setUploading(false);
+          router.push("/me/uploads" as Href);
+        }}
+      />
     </>
   );
 }

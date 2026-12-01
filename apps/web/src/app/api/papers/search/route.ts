@@ -4,7 +4,7 @@ import { z } from "zod";
 import { papers } from "@/db/schema";
 import { db } from "@/lib/db";
 import { badRequest } from "@/lib/http";
-import { normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
+import { isPublished, normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +74,7 @@ export async function GET(req: Request) {
     + (case when ${papers.courseCode} = ${codeGuess} then 2 else 0 end)
   )`;
 
-  const filters: (SQL | undefined)[] = [match];
+  const filters: (SQL | undefined)[] = [isPublished, match];
   if (prefix) filters.push(eq(papers.coursePrefix, prefix));
   if (year !== undefined) filters.push(eq(papers.year, year));
   if (kind) filters.push(eq(papers.kind, kind));

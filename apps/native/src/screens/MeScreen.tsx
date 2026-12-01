@@ -16,7 +16,9 @@ import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { type Href, Stack, useRouter } from "expo-router";
+import { useMyUploads } from "../lib/upload";
+import UploadSheet from "../components/UploadSheet";
 import { useSavedPapers } from "../lib/saved";
 import { authClient, signOut } from "../lib/auth-client";
 import { clearQueryCache } from "../lib/offline-cache";
@@ -187,6 +189,10 @@ export default function MeScreen() {
   const role = me.data?.role;
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const router = useRouter();
+  const { data: myUploads } = useMyUploads();
+  const pendingUploads = myUploads?.filter((u) => u.status === "pending").length ?? 0;
 
   const version = Constants.expoConfig?.version ?? "—";
   const build =
@@ -271,6 +277,22 @@ export default function MeScreen() {
           />
         </Section>
 
+        <Section
+          title="Share Papers"
+          footer="Upload exams and CATs you have. They're checked before they appear in search."
+        >
+          <Row
+            label="Upload a Paper"
+            accessibilityHint="Opens a form to upload a PDF, Word file or photos"
+            onPress={() => setUploading(true)}
+          />
+          <Row
+            label="My Uploads"
+            value={pendingUploads ? `${pendingUploads} pending` : myUploads?.length ? String(myUploads.length) : undefined}
+            onPress={() => router.push("/me/uploads" as Href)}
+          />
+        </Section>
+
         <Section>
           <Row
             label="Appearance"
@@ -335,6 +357,14 @@ export default function MeScreen() {
         </Section>
       </ScrollView>
       <ReportProblemSheet visible={reporting} onClose={() => setReporting(false)} />
+      <UploadSheet
+        visible={uploading}
+        onClose={() => setUploading(false)}
+        onShowUploads={() => {
+          setUploading(false);
+          router.push("/me/uploads" as Href);
+        }}
+      />
       <SavedPapersSheet visible={showSaved} onClose={() => setShowSaved(false)} />
     </>
   );

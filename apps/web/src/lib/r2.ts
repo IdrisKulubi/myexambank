@@ -1,4 +1,5 @@
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -63,6 +64,26 @@ export async function getUploadUrl(
     ContentType: contentType,
   });
   return getSignedUrl(getR2Client(), cmd, { expiresIn: UPLOAD_URL_TTL });
+}
+
+/** Reads a whole object into memory (used to join page photos into one PDF). */
+export async function getObjectBytes(key: string): Promise<Uint8Array> {
+  const res = await getR2Client().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+  if (!res.Body) throw new Error(`Empty object: ${key}`);
+  return res.Body.transformToByteArray();
+}
+
+export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
+  await getR2Client().send(
+    new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }),
+  );
+}
+
+/** Best effort: a leftover object only costs storage, so failures are swallowed. */
+export async function deleteObject(key: string): Promise<void> {
+  await getR2Client()
+    .send(new DeleteObjectCommand({ Bucket: bucket(), Key: key }))
+    .catch(() => undefined);
 }
 
 /** HeadObject; returns size/contentType or null when the object does not exist. */

@@ -7,7 +7,7 @@ import { corsPreflight, setCorsHeaders } from "@/lib/web-cors-origins";
  * session validation via `getSession` / `requireSession` in `@/lib/session`.
  */
 // Paper listing, search and details are public; only the PDF download needs a session.
-const PROTECTED_API = [/^\/api\/papers\/[^/]+\/download$/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/, /^\/api\/saved(\/|$)/];
+const PROTECTED_API = [/^\/api\/papers\/[^/]+\/download$/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/, /^\/api\/saved(\/|$)/, /^\/api\/admin(\/|$)/];
 
 function hasBearer(req: NextRequest): boolean {
   const h = req.headers.get("authorization");

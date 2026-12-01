@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import Header from "@/components/Header";
 import AppBanner from "@/components/app/AppBanner";
 import PaperDetails from "@/components/papers/PaperDetails";
@@ -27,7 +27,7 @@ export async function generateMetadata({
       kind: papers.kind,
     })
     .from(papers)
-    .where(eq(papers.id, id))
+    .where(and(eq(papers.id, id), eq(papers.status, "approved")))
     .limit(1)
     .catch(() => []);
   if (!row) return fallback;

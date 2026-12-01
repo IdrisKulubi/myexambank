@@ -44,7 +44,16 @@
           "backgroundColor": "#0D87E1"
         }
       ],
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyExamHub uses your photos so you can upload pictures of past paper pages.",
+          "cameraPermission": "MyExamHub uses the camera so you can photograph past paper pages to upload.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-document-picker"
     ],
     "experiments": {
       "typedRoutes": true

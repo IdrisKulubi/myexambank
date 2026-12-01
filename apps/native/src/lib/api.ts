@@ -1,7 +1,7 @@
 import { API_URL, authClient, signOut } from "./auth-client";
 import { setOnline } from "./connectivity";
 import { clearQueryCache } from "./offline-cache";
-import type { Me, Paper, PaperKind } from "./types";
+import type { Me, MyUpload, Paper, PaperKind, PaperStatus } from "./types";
 
 /** Non-2xx response from our API. */
 export class ApiError extends Error {
@@ -242,20 +242,27 @@ export function presignUpload(input: { fileName: string; contentType: string }) 
   });
 }
 
-export type CreateUploadInput = {
-  key: string;
-  fileName: string;
+export type UploadDetails = {
   courseCode: string;
   courseName: string;
   year: number;
-  month?: string;
+  month?: string | null;
   kind: PaperKind;
 };
 
-export async function createUpload(input: CreateUploadInput) {
-  const { paper } = await apiFetch<{ paper: Paper }>("/api/uploads", {
+/** One PDF / Word file, or page photos (in order) that the server joins into one PDF. */
+export type CreateUploadInput = UploadDetails & ({ key: string; fileName: string } | { pages: string[] });
+
+export function createUpload(input: CreateUploadInput) {
+  return apiFetch<{ paper: Paper; status: PaperStatus; reviewNote: string | null }>("/api/uploads", {
     method: "POST",
     body: input,
+    timeoutMs: 90_000, // joining many photos takes a while
   });
-  return paper;
+}
+
+/** The signed-in student's uploads with review status, newest first. */
+export async function listMyUploads() {
+  const { uploads } = await apiFetch<{ uploads: MyUpload[] }>("/api/uploads/mine");
+  return uploads;
 }

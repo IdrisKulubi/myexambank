@@ -1,5 +1,22 @@
+import { eq } from "drizzle-orm";
 import { papers } from "@/db/schema";
-import type { PaperKind, PaperSource } from "@/db/schema";
+import type { PaperKind, PaperSource, PaperStatus, UserRole } from "@/db/schema";
+
+/** WHERE clause for everything other students can list, search or open. */
+export const isPublished = eq(papers.status, "approved");
+
+/** A pending / rejected paper is visible only to whoever uploaded it, and to admins. */
+export function canSeePaper(
+  row: { status: PaperStatus; uploadedBy: string | null },
+  viewer: { id: string; role: UserRole } | null,
+): boolean {
+  if (row.status === "approved") return true;
+  if (!viewer) return false;
+  return viewer.role === "admin" || viewer.id === row.uploadedBy;
+}
+
+/** The uploader's own view of an upload, including review state. */
+export type MyUpload = Paper & { status: PaperStatus; reviewNote: string | null };
 
 /** Public JSON shape (see docs/MIGRATION.md). `r2Key` is never exposed. */
 export type Paper = {

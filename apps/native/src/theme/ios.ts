@@ -24,6 +24,9 @@ export const lightColors = {
   fill: "rgba(120,120,128,0.12)",
   destructive: "#FF3B30",
   catBadge: "#FF9500",
+  /** systemGreen / systemOrange, used for upload status (Published / Pending). */
+  success: "#34C759",
+  warning: "#FF9500",
   /** Soft darkening used at the rim of scroll boxes. */
   edgeShade: "rgba(60,60,67,0.10)",
   edgeClear: "rgba(255,255,255,0)",
@@ -46,6 +49,8 @@ export const darkColors: Colors = {
   fill: "rgba(120,120,128,0.36)",
   destructive: "#FF453A",
   catBadge: "#FF9F0A",
+  success: "#30D158",
+  warning: "#FF9F0A",
   edgeShade: "rgba(0,0,0,0.38)",
   edgeClear: "rgba(28,28,30,0)",
 };

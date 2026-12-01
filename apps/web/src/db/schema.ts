@@ -108,6 +108,11 @@ const tsvector = customType<{ data: string }>({
 
 export type PaperKind = "exam" | "cat" | "other";
 export type PaperSource = "su_plus" | "upload";
+/**
+ * Review state. Only "approved" papers are listed, searched or opened by other students.
+ * Student uploads start "pending"; admins / uploaders publish straight to "approved".
+ */
+export type PaperStatus = "pending" | "approved" | "rejected";
 
 // GIN indexes on `search` and `search_text gin_trgm_ops` (plus the pg_trgm
 // extension) live in the custom migration `drizzle/0001_search.sql`.
@@ -132,6 +137,11 @@ export const papers = pgTable(
     uploadedBy: text("uploaded_by").references(() => user.id, {
       onDelete: "set null",
     }),
+    status: text("status").$type<PaperStatus>().default("approved").notNull(),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    /** Shown to the uploader when an upload is not approved. */
+    reviewNote: text("review_note"),
     searchText: text("search_text").notNull(),
     search: tsvector("search").generatedAlwaysAs(
       sql`to_tsvector('simple', search_text)`,
@@ -146,6 +156,8 @@ export const papers = pgTable(
       table.year.desc(),
     ),
     index("papers_year_id_idx").on(table.year.desc().nullsLast(), table.id),
+    index("papers_status_created_idx").on(table.status, table.createdAt.desc()),
+    index("papers_uploaded_by_created_idx").on(table.uploadedBy, table.createdAt.desc()),
   ],
 );
 
@@ -213,7 +225,7 @@ export const savedPapers = pgTable(
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
-  papers: many(papers),
+  papers: many(papers, { relationName: "uploader" }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -225,7 +237,7 @@ export const accountRelations = relations(account, ({ one }) => ({
 }));
 
 export const papersRelations = relations(papers, ({ one }) => ({
-  uploader: one(user, { fields: [papers.uploadedBy], references: [user.id] }),
+  uploader: one(user, { fields: [papers.uploadedBy], references: [user.id], relationName: "uploader" }),
 }));
 
 export const problemReportsRelations = relations(problemReports, ({ one }) => ({

@@ -4,7 +4,9 @@
  *
  * Builds the same client_secret JWT the app mints (lib/apple.ts) and sends Apple's
  * token endpoint a fake code. Apple answers:
- *   invalid_grant   → credentials accepted (only the fake code was rejected)  ✅
+ *   invalid_grant   → client, key and signature accepted (only the fake code was rejected) ✅
+ *                     Apple does NOT verify the team ID before rejecting a fake code, so the
+ *                     script also flags placeholder IDs and asks you to compare the team ID.
  *   invalid_client  → client_id / team / key don't match what Apple has        ❌
  * Secrets are never printed: IDs are masked, the key and JWT are not shown.
  *
@@ -29,6 +31,13 @@ const keyId = get("APPLE_KEY_ID");
 const clientId = get("APPLE_CLIENT_ID");
 const bundleId = get("APPLE_APP_BUNDLE_IDENTIFIER");
 
+// Values copied from docs/examples rather than the developer portal.
+const PLACEHOLDERS = ["AB12CD34EF", "ABCDE12345", "XXXXXXXXXX", "1234567890", "ABC123DEFG"];
+for (const [name, v] of [["APPLE_TEAM_ID", teamId], ["APPLE_KEY_ID", keyId]]) {
+  if (v && PLACEHOLDERS.includes(v.toUpperCase())) {
+    console.log(`❌ ${name} is a placeholder (${v}). Copy the real value from developer.apple.com.`);
+  }
+}
 console.log(`env file  : ${envFile}`);
 console.log(`team id   : ${mask(teamId)} ${/^[A-Z0-9]{10}$/.test(teamId ?? "") ? "" : "⚠ should be 10 upper-case letters/digits"}`);
 console.log(`key id    : ${mask(keyId)} ${/^[A-Z0-9]{10}$/.test(keyId ?? "") ? "" : "⚠ should be 10 upper-case letters/digits"}`);
@@ -75,7 +84,9 @@ const res = await fetch("https://appleid.apple.com/auth/token", {
 const body = await res.json().catch(() => ({}));
 
 if (body.error === "invalid_grant") {
-  console.log("\n✅ Apple accepts these credentials for", clientId);
+  console.log(`\n✅ Apple accepts the client, key and signature for ${clientId}.
+   Apple rejects a fake code before checking the team, so also confirm by eye:
+   team id ${teamId} must equal the "App ID Prefix (Team ID)" shown on your App ID in the portal.`);
 } else if (body.error === "invalid_client") {
   console.log(`\n❌ Apple rejects these credentials (invalid_client). Check in developer.apple.com:
    • APPLE_TEAM_ID is the Team ID shown top-right in the developer portal (Membership).

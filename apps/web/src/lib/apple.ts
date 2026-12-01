@@ -280,6 +280,14 @@ export function getAppleProviderConfig(): AppleProviderConfig | null {
   }
   if (!teamId || !keyId || !clientId || !bundleId) return null; // narrows types
 
+  // A team ID copied from an example signs secrets Apple rejects as "invalid_client" at
+  // the very end of sign-in, with nothing else to go on. Say so at startup instead.
+  if (["AB12CD34EF", "ABCDE12345", "XXXXXXXXXX", "1234567890"].includes(teamId.toUpperCase())) {
+    console.error(
+      `[auth] APPLE_TEAM_ID looks like a placeholder (${teamId}); Apple will reject sign-in with invalid_client. Use the Team ID from developer.apple.com (App ID Prefix).`,
+    );
+  }
+
   const privateKey = readPrivateKey();
   if (!privateKey) return null;
 

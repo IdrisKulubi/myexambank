@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Montserrat, Lato } from "next/font/google";
+import FeatureRequestWidget from "@/components/feedback/FeatureRequestWidget";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -24,6 +25,7 @@ export default function RootLayout({
         className={cn(inter.className, montserrat.className, lato.className)}
       >
         {children}
+        <FeatureRequestWidget />
       </body>
     </html>
   );

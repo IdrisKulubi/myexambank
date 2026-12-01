@@ -176,6 +176,21 @@ export function reportProblem(input: ProblemReportInput) {
   });
 }
 
+export type FeatureRequestInput = {
+  message: string;
+  experience?: string | null;
+  source: "ios" | "android";
+  appVersion?: string | null;
+};
+
+/** Saves a feature request (POST /api/feature-requests). The email comes from the session. */
+export function submitFeatureRequest(input: FeatureRequestInput) {
+  return apiFetch<{ request: { id: string; createdAt: string } }>("/api/feature-requests", {
+    method: "POST",
+    body: input,
+  });
+}
+
 /** Permanently deletes the signed-in user's account. Sign out locally afterwards. */
 export function deleteAccount() {
   return apiFetch<{ deleted: true }>("/api/me", { method: "DELETE" });

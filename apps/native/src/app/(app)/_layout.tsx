@@ -5,6 +5,7 @@ import { NativeTabs } from "expo-router/unstable-native-tabs";
 import { authClient } from "../../lib/auth-client";
 import { useTheme } from "../../theme/ThemeProvider";
 import { PaperPeekProvider } from "../../components/PaperPeek";
+import FeatureRequestPrompt from "../../components/FeatureRequestPrompt";
 
 /*
  * Signed-in app: native tab bar.
@@ -46,6 +47,7 @@ export default function AppLayout() {
         <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
       </NativeTabs.Trigger>
     </NativeTabs>
+    <FeatureRequestPrompt />
     </PaperPeekProvider>
   );
 }

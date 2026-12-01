@@ -198,6 +198,38 @@ export const problemReports = pgTable(
 );
 
 // ============================================
+// Feature requests (floating "Request a feature" button on web, twice-daily prompt
+// in the app). Read by the admin page at /admin/requests.
+// ============================================
+
+export type FeatureRequestStatus = "new" | "planned" | "done" | "dismissed";
+export type FeatureRequestSource = "web" | "ios" | "android";
+
+export const featureRequests = pgTable(
+  "feature_requests",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    // Kept (set null) when the student deletes their account; `email` is the contact copy.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    // Captured on every request: from the account when signed in, typed otherwise.
+    email: text("email").notNull(),
+    name: text("name"),
+    // "How is your experience so far?" (optional free text)
+    experience: text("experience"),
+    // "What would you like us to add?"
+    message: text("message").notNull(),
+    status: text("status").$type<FeatureRequestStatus>().default("new").notNull(),
+    source: text("source").$type<FeatureRequestSource>().default("web").notNull(),
+    appVersion: text("app_version"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("feature_requests_status_created_idx").on(table.status, table.createdAt.desc()),
+    index("feature_requests_email_created_idx").on(table.email, table.createdAt.desc()),
+  ],
+);
+
+// ============================================
 // Saved papers (Me → Saved). One row per (student, paper); removed with either side.
 // ============================================
 
@@ -243,6 +275,10 @@ export const papersRelations = relations(papers, ({ one }) => ({
 export const problemReportsRelations = relations(problemReports, ({ one }) => ({
   reporter: one(user, { fields: [problemReports.userId], references: [user.id] }),
   paper: one(papers, { fields: [problemReports.paperId], references: [papers.id] }),
+}));
+
+export const featureRequestsRelations = relations(featureRequests, ({ one }) => ({
+  requester: one(user, { fields: [featureRequests.userId], references: [user.id] }),
 }));
 
 export const savedPapersRelations = relations(savedPapers, ({ one }) => ({

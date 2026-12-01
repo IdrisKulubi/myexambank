@@ -170,6 +170,48 @@ export function putToStorage(
   });
 }
 
+export type FeatureRequestStatus = "new" | "planned" | "done" | "dismissed";
+
+export type FeatureRequest = {
+  id: string;
+  email: string;
+  name: string | null;
+  experience: string | null;
+  message: string;
+  status: FeatureRequestStatus;
+  source: "web" | "ios" | "android";
+  appVersion: string | null;
+  createdAt: string;
+};
+
+/** Open to signed-out visitors: pass `email` when there is no session. */
+export function submitFeatureRequest(body: {
+  message: string;
+  experience?: string | null;
+  email?: string | null;
+}): Promise<{ request: { id: string } }> {
+  return apiFetch("/api/feature-requests", {
+    method: "POST",
+    body: JSON.stringify({ ...body, source: "web" }),
+  });
+}
+
+export function listFeatureRequests(
+  status: FeatureRequestStatus | "all",
+): Promise<{ requests: FeatureRequest[] }> {
+  return apiFetch(withQuery("/api/admin/feature-requests", { status }));
+}
+
+export function setFeatureRequestStatus(
+  id: string,
+  status: FeatureRequestStatus,
+): Promise<{ request: { id: string; status: FeatureRequestStatus } }> {
+  return apiFetch(`/api/admin/feature-requests/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

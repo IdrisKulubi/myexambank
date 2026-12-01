@@ -1,6 +1,7 @@
 import React from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { Feather } from "@expo/vector-icons";
+import { Feather, Ionicons } from "@expo/vector-icons";
+import { useIsSaved } from "../lib/saved";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import type { Paper } from "../lib/types";
@@ -18,7 +19,9 @@ export default function PaperRow({
   current = false,
   busy = false,
   inset = true,
+  onLongPress,
 }: {
+  onLongPress?: () => void;
   /** false when the row sits inside a container that already insets and rounds it. */
   inset?: boolean;
   paper: Paper;
@@ -31,10 +34,17 @@ export default function PaperRow({
 }) {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
+  const saved = useIsSaved(paper.id);
   const title = showCourse ? paper.courseName : (paper.sitting ?? paper.fileName);
   return (
     <Pressable
       onPress={onPress}
+      onLongPress={onLongPress}
+      delayLongPress={350}
+      accessibilityActions={onLongPress ? [{ name: "longpress", label: "Save or open options" }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === "longpress") onLongPress?.();
+      }}
       accessibilityRole="button"
       accessibilityLabel={[
         paper.courseCode,
@@ -67,6 +77,7 @@ export default function PaperRow({
         <View style={styles.trailing}>
           {showCourse && paper.kind === "cat" ? <Text style={styles.cat}>CAT</Text> : null}
           {showCourse && paper.sitting ? <Text style={type.subheadline}>{paper.sitting}</Text> : null}
+          {saved ? <Ionicons name="bookmark" size={15} color={colors.tint} accessibilityLabel="Saved" /> : null}
           {busy ? (
             <ActivityIndicator size="small" color={colors.tint} />
           ) : (

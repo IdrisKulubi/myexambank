@@ -5,6 +5,7 @@ import {
   index,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uuid,
@@ -185,6 +186,27 @@ export const problemReports = pgTable(
 );
 
 // ============================================
+// Saved papers (Me → Saved). One row per (student, paper); removed with either side.
+// ============================================
+
+export const savedPapers = pgTable(
+  "saved_papers",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    paperId: uuid("paper_id")
+      .notNull()
+      .references(() => papers.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.paperId] }),
+    index("saved_papers_user_created_idx").on(table.userId, table.createdAt.desc()),
+  ],
+);
+
+// ============================================
 // Relations
 // ============================================
 
@@ -209,4 +231,9 @@ export const papersRelations = relations(papers, ({ one }) => ({
 export const problemReportsRelations = relations(problemReports, ({ one }) => ({
   reporter: one(user, { fields: [problemReports.userId], references: [user.id] }),
   paper: one(papers, { fields: [problemReports.paperId], references: [papers.id] }),
+}));
+
+export const savedPapersRelations = relations(savedPapers, ({ one }) => ({
+  user: one(user, { fields: [savedPapers.userId], references: [user.id] }),
+  paper: one(papers, { fields: [savedPapers.paperId], references: [papers.id] }),
 }));

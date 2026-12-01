@@ -6,7 +6,7 @@ import { corsPreflight, setCorsHeaders } from "@/lib/web-cors-origins";
  * Optimistic gate only (cookie / Bearer presence). Route handlers do the real
  * session validation via `getSession` / `requireSession` in `@/lib/session`.
  */
-const PROTECTED_API = [/^\/api\/papers(\/|$)/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/];
+const PROTECTED_API = [/^\/api\/papers(\/|$)/, /^\/api\/me(\/|$)/, /^\/api\/uploads(\/|$)/, /^\/api\/reports(\/|$)/, /^\/api\/saved(\/|$)/];
 const PROTECTED_PAGES = [/^\/papers(\/|$)/];
 
 function hasBearer(req: NextRequest): boolean {

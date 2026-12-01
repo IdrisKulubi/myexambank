@@ -18,7 +18,7 @@ const WRITE_DELAY_MS = 1500;
 /** Query keys worth keeping. Search results are skipped: they're cheap to redo and unbounded. */
 function shouldPersist(key: readonly unknown[]) {
   const [root, kind] = key;
-  if (root === "me") return true;
+  if (root === "me" || root === "saved") return true;
   if (root === "papers") return kind !== "search";
   return false;
 }

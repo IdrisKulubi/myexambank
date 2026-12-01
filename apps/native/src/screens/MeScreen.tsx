@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  LayoutAnimation,
   Linking,
   Platform,
   Pressable,
@@ -15,7 +16,8 @@ import Constants from "expo-constants";
 import * as WebBrowser from "expo-web-browser";
 import { Feather } from "@expo/vector-icons";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { type Href, Stack, useRouter } from "expo-router";
+import { useSavedPapers } from "../lib/saved";
 import { authClient, signOut } from "../lib/auth-client";
 import { clearQueryCache } from "../lib/offline-cache";
 import { clearOfflinePapers } from "../lib/download";
@@ -35,6 +37,12 @@ const APPEARANCE_OPTIONS: { value: ThemePreference; label: string }[] = [
   { value: "light", label: "Light" },
   { value: "dark", label: "Dark" },
 ];
+
+const APPEARANCE_LABEL: Record<ThemePreference, string> = {
+  system: "Automatic",
+  light: "Light",
+  dark: "Dark",
+};
 
 const ROLE_LABEL: Record<string, string> = {
   uploader: "Student council uploader",
@@ -83,9 +91,10 @@ type RowProps = RowPosition & {
   destructive?: boolean;
   loading?: boolean;
   accessibilityHint?: string;
-  /** Selection row (Appearance): shows a checkmark when true, radio semantics. */
-  checked?: boolean;
-  selectable?: boolean;
+  /** Dropdown header: chevron points down when closed, up when open. */
+  expanded?: boolean;
+  /** Option inside an open dropdown: indented, no chevron. */
+  indent?: boolean;
 };
 
 /** Plain text row as in iOS Settings > General > About: no icons, chevron for links. */
@@ -97,15 +106,15 @@ function Row({
   destructive,
   loading,
   accessibilityHint,
-  checked,
-  selectable,
+  expanded,
+  indent,
   first,
   last,
 }: RowProps) {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const content = (
-    <View style={[styles.rowBody, centered && { justifyContent: "center" }, !last && styles.separator]}>
+    <View style={[styles.rowBody, indent && { paddingLeft: 12 }, centered && { justifyContent: "center" }, !last && styles.separator]}>
       {loading ? (
         <ActivityIndicator size="small" />
       ) : (
@@ -121,8 +130,10 @@ function Row({
           {value}
         </Text>
       ) : null}
-      {selectable && checked ? <Feather name="check" size={20} color={colors.tint} /> : null}
-      {onPress && !centered && !selectable ? <Feather name="chevron-right" size={20} color={colors.tertiaryLabel} /> : null}
+      {expanded !== undefined ? (
+        <Feather name={expanded ? "chevron-up" : "chevron-down"} size={20} color={colors.tertiaryLabel} />
+      ) : null}
+      {onPress && !centered && expanded === undefined && !indent ? <Feather name="chevron-right" size={20} color={colors.tertiaryLabel} /> : null}
     </View>
   );
 
@@ -138,10 +149,10 @@ function Row({
     <Pressable
       onPress={onPress}
       disabled={loading}
-      accessibilityRole={selectable ? "radio" : centered ? "button" : "link"}
+      accessibilityRole={centered || expanded !== undefined || indent ? "button" : "link"}
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ busy: !!loading, selected: selectable ? !!checked : undefined }}
+      accessibilityState={{ busy: !!loading, expanded }}
       style={({ pressed }) => [...rowStyle, pressed && { backgroundColor: colors.cellPressed }]}
     >
       {content}
@@ -160,7 +171,15 @@ export default function MeScreen() {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const queryClient = useQueryClient();
+  const router = useRouter();
   const { preference, setPreference } = useTheme();
+  const { data: savedPapers } = useSavedPapers();
+  const savedCount = savedPapers?.length ?? 0;
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  function toggleAppearance() {
+    LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    setAppearanceOpen((o) => !o);
+  }
   const { data: session } = authClient.useSession();
   const user = session?.user;
   const me = useQuery({ queryKey: ["me"], queryFn: getMe });
@@ -243,19 +262,35 @@ export default function MeScreen() {
           ) : null}
         </View>
 
-        <Section
-          title="Appearance"
-          footer={preference === "system" ? "Matches your phone's light or dark setting." : undefined}
-        >
-          {APPEARANCE_OPTIONS.map((o) => (
-            <Row
-              key={o.value}
-              label={o.label}
-              selectable
-              checked={preference === o.value}
-              onPress={() => setPreference(o.value)}
-            />
-          ))}
+        <Section>
+          <Row
+            label="Saved Papers"
+            value={savedCount ? String(savedCount) : undefined}
+            onPress={() => router.push("/me/saved" as Href)}
+          />
+        </Section>
+
+        <Section>
+          <Row
+            label="Appearance"
+            value={APPEARANCE_LABEL[preference]}
+            expanded={appearanceOpen}
+            onPress={toggleAppearance}
+            accessibilityHint="Shows the other appearance options"
+          />
+          {appearanceOpen
+            ? APPEARANCE_OPTIONS.filter((o) => o.value !== preference).map((o) => (
+                <Row
+                  key={o.value}
+                  label={o.label}
+                  indent
+                  onPress={() => {
+                    setPreference(o.value);
+                    toggleAppearance();
+                  }}
+                />
+              ))
+            : null}
         </Section>
 
         <Section title="Help & Feedback">

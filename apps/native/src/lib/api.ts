@@ -221,6 +221,20 @@ export function getDownloadUrl(id: string) {
   );
 }
 
+/** The signed-in student's saved papers, newest first. */
+export async function listSaved() {
+  const { papers } = await apiFetch<{ papers: Paper[] }>("/api/saved");
+  return papers;
+}
+
+export function savePaper(id: string) {
+  return apiFetch<{ saved: true }>(`/api/saved/${encodeURIComponent(id)}`, { method: "PUT" });
+}
+
+export function unsavePaper(id: string) {
+  return apiFetch<{ saved: false }>(`/api/saved/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
 export function presignUpload(input: { fileName: string; contentType: string }) {
   return apiFetch<{ url: string; key: string }>("/api/uploads/presign", {
     method: "POST",

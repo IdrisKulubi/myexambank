@@ -46,3 +46,6 @@ yarn-error.log*
 # This repo uses pnpm; an npm lockfile breaks next build on Vercel
 package-lock.json
 .vercel
+
+# app-store-screenshots editor (local tooling from the global Claude skill, not part of the app)
+store-screenshots/

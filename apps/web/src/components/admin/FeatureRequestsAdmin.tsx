@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { LogIn } from "lucide-react";
 import LogoLoader from "@/components/common/LogoLoader";
-import { useSession } from "@/lib/auth-client";
 import {
   ApiError,
   listFeatureRequests,
@@ -36,14 +33,11 @@ type State =
   | { kind: "ready"; requests: FeatureRequest[] };
 
 export default function FeatureRequestsAdmin() {
-  const { data: session, isPending } = useSession();
   const [tab, setTab] = useState<FeatureRequestStatus | "all">("new");
   const [state, setState] = useState<State>({ kind: "loading" });
   const [busyId, setBusyId] = useState<string | null>(null);
 
-  const signedIn = !!session;
   useEffect(() => {
-    if (!signedIn) return;
     let cancelled = false;
     listFeatureRequests(tab)
       .then(({ requests }) => !cancelled && setState({ kind: "ready", requests }))
@@ -58,7 +52,7 @@ export default function FeatureRequestsAdmin() {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, tab]);
+  }, [tab]);
 
   async function move(id: string, status: FeatureRequestStatus) {
     setBusyId(id);
@@ -78,29 +72,6 @@ export default function FeatureRequestsAdmin() {
     } finally {
       setBusyId(null);
     }
-  }
-
-  if (isPending) {
-    return (
-      <div className="flex justify-center py-20">
-        <LogoLoader size={56} label="Loading" />
-      </div>
-    );
-  }
-
-  if (!signedIn) {
-    return (
-      <div className="rounded-2xl border border-[#EAECF0] bg-white p-8 text-center shadow-sm">
-        <p className="font-montserrat text-lg font-semibold text-black">Sign in to continue</p>
-        <Link
-          href="/sign-in?redirect=%2Fadmin%2Frequests"
-          className="button mt-4 inline-flex items-center gap-2 px-5 py-2.5 font-montserrat font-semibold text-white"
-        >
-          <LogIn className="h-5 w-5" aria-hidden="true" />
-          Sign in
-        </Link>
-      </div>
-    );
   }
 
   if (state.kind === "error" && state.status === 403) {

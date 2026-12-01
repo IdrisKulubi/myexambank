@@ -4,6 +4,16 @@
     {
       "name": "web",
       "url": "http://localhost:3000"
+    },
+    {
+      "name": "screenshots",
+      "runtimeExecutable": "bun",
+      "runtimeArgs": [
+        "--cwd=store-screenshots",
+        "run",
+        "dev:preview"
+      ],
+      "port": 3100
     }
   ]
 }

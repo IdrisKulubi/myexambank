@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { signIn, useSession } from "@/lib/auth-client";
+import { authClient, signIn, useSession } from "@/lib/auth-client";
 import { LIBRARY_TOTALS } from "@/lib/demo-papers";
 import LiveSearchDemo from "./LiveSearchDemo";
 
@@ -69,14 +69,16 @@ const buttonBase =
 export default function SignInForm({
   redirectTo,
   initialError,
+  reviewerLogin = false,
 }: {
   redirectTo?: string;
   initialError?: string;
+  reviewerLogin?: boolean;
 }) {
   const router = useRouter();
   const { data: session } = useSession();
   const destination = safeRedirect(redirectTo);
-  const [loading, setLoading] = useState<"google" | "apple" | null>(null);
+  const [loading, setLoading] = useState<"google" | "apple" | "reviewer" | null>(null);
   const [error, setError] = useState<string | null>(
     initialError ? (ERROR_MESSAGES[initialError] ?? "Sign-in didn't finish. Please try again.") : null,
   );
@@ -103,6 +105,24 @@ export default function SignInForm({
       // On success the browser navigates to the provider.
     } catch {
       setError(`Couldn't start ${label} sign-in. Check your connection.`);
+      setLoading(null);
+    }
+  }
+
+  async function handleReviewer() {
+    setError(null);
+    setLoading("reviewer");
+    try {
+      const res = await authClient.$fetch("/reviewer-login", { method: "POST" });
+      if (res.error) {
+        setError("Reviewer login isn't available right now.");
+        setLoading(null);
+        return;
+      }
+      // Full navigation so the new session cookie is picked up everywhere.
+      window.location.assign(destination);
+    } catch {
+      setError("Couldn't sign in. Check your connection.");
       setLoading(null);
     }
   }
@@ -152,6 +172,18 @@ export default function SignInForm({
           >
             {loading === "apple" ? <Spinner light /> : <AppleIcon />}
             {loading === "apple" ? "Opening Apple…" : "Continue with Apple"}
+          </button>
+        )}
+
+        {reviewerLogin && (
+          <button
+            type="button"
+            onClick={handleReviewer}
+            disabled={loading !== null}
+            className={`${buttonBase} border border-dashed border-black/25 bg-transparent text-[#1d1d1f] hover:bg-[#f5f5f7]`}
+          >
+            {loading === "reviewer" ? <Spinner /> : null}
+            {loading === "reviewer" ? "Signing in…" : "Reviewer login"}
           </button>
         )}
 

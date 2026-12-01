@@ -21,7 +21,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from "react-native-reanimated";
-import { authClient, signIn } from "../lib/auth-client";
+import { API_URL, authClient, signIn } from "../lib/auth-client";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import LiveSearchDemo from "../components/LiveSearchDemo";
 
@@ -42,7 +42,7 @@ const INK = "#1D1D1F"; // Apple's near-black for text
 const SECONDARY = "#6E6E73"; // Apple's secondary label gray
 const HAIRLINE = "rgba(0,0,0,0.12)";
 
-type Busy = null | "google" | "apple";
+type Busy = null | "google" | "apple" | "reviewer";
 
 /** The user closed Apple's sheet — not an error worth showing. */
 function isAppleCancel(e: unknown) {
@@ -99,7 +99,23 @@ export default function SignInScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [nativeApple, setNativeApple] = useState(false);
+  const [reviewerLogin, setReviewerLogin] = useState(false);
   const inFlight = useRef(false);
+
+  // Admin-controlled: the server says whether to show "Reviewer login" right now.
+  // Any failure leaves it hidden.
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`${API_URL}/api/config`, { headers: { "Cache-Control": "no-cache" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((c) => {
+        if (!cancelled) setReviewerLogin(c?.reviewerLogin === true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (Platform.OS !== "ios") return;
@@ -136,6 +152,14 @@ export default function SignInScreen() {
 
   function onGoogle() {
     return run("google", () => signIn.social({ provider: "google", callbackURL: "/" }));
+  }
+
+  function onReviewer() {
+    return run("reviewer", async () => {
+      const res = await authClient.$fetch("/reviewer-login", { method: "POST" });
+      if (res.error) return { error: { message: "Reviewer login isn't available right now." } };
+      await authClient.getSession();
+    });
   }
 
   function onApple() {
@@ -273,6 +297,21 @@ export default function SignInScreen() {
           </>
         )}
 
+        {reviewerLogin ? (
+          <PressScale
+            onPress={onReviewer}
+            disabled={!!busy}
+            style={[styles.button, styles.reviewerButton]}
+            accessibilityLabel="Reviewer login"
+          >
+            {busy === "reviewer" ? (
+              <ActivityIndicator color={INK} />
+            ) : (
+              <Text style={[styles.buttonText, { color: INK }]}>Reviewer login</Text>
+            )}
+          </PressScale>
+        ) : null}
+
         <Text maxFontSizeMultiplier={1.4} style={styles.footnote}>
           New here? Continuing creates your account. We only use your name and email to sign
           you in.
@@ -326,6 +365,12 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
     borderColor: HAIRLINE,
+  },
+  reviewerButton: {
+    backgroundColor: "transparent",
+    borderWidth: 1,
+    borderStyle: "dashed",
+    borderColor: "rgba(0,0,0,0.25)",
   },
   buttonIcon: { marginRight: 8, marginTop: -2 },
   googleIcon: { width: 20, height: 20, marginRight: 10 },

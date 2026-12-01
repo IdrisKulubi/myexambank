@@ -281,7 +281,19 @@ export const featureRequestsRelations = relations(featureRequests, ({ one }) => 
   requester: one(user, { fields: [featureRequests.userId], references: [user.id] }),
 }));
 
-export const savedPapersRelations = relations(savedPapers, ({ one }) => ({
+// App settings: small admin-controlled switches (key -> boolean).
+// "reviewer_login_enabled" shows the "Reviewer login" button on sign-in.
+export const appSettings = pgTable("app_settings", {
+  key: text("key").primaryKey(),
+  enabled: boolean("enabled").default(false).notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+});
+
+export const savedPapersRelations =relations(savedPapers, ({ one }) => ({
   user: one(user, { fields: [savedPapers.userId], references: [user.id] }),
   paper: one(papers, { fields: [savedPapers.paperId], references: [papers.id] }),
 }));

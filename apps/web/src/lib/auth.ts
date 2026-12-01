@@ -1,10 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { expo } from "@better-auth/expo";
+import { APIError, createAuthEndpoint } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { db } from "./db";
 import * as schema from "@/db/schema";
 import { WEB_CORS_ORIGINS } from "./web-cors-origins";
 import { getAppleProviderConfig, installAppleTokenDiagnostics } from "./apple";
+import { REVIEWER_EMAIL, REVIEWER_NAME, isReviewerLoginEnabled } from "./settings";
 
 const MOBILE_TRUSTED_ORIGINS = [
   // Mobile app scheme (MUST match app.json "expo.scheme" and expoClient.scheme)
@@ -33,6 +36,35 @@ const appleConfig = getAppleProviderConfig();
 // Explains Apple token-exchange failures (e.g. invalid_client) in the logs, redacted.
 if (appleConfig) installAppleTokenDiagnostics();
 
+/**
+ * "Reviewer login": signs in the shared review account with one tap. Only works
+ * while an admin has the switch on (admin -> Settings); otherwise it is a 403.
+ */
+const reviewerLogin = {
+  id: "reviewer-login",
+  endpoints: {
+    reviewerLogin: createAuthEndpoint("/reviewer-login", { method: "POST" }, async (ctx) => {
+      if (!(await isReviewerLoginEnabled())) {
+        throw new APIError("FORBIDDEN", { message: "Reviewer login is not available." });
+      }
+      const adapter = ctx.context.internalAdapter;
+      const existing = await adapter.findUserByEmail(REVIEWER_EMAIL);
+      const reviewer =
+        existing?.user ??
+        (await adapter.createUser(
+          { email: REVIEWER_EMAIL, name: REVIEWER_NAME, emailVerified: true },
+          { method: "reviewer" },
+        ));
+      const session = await adapter.createSession(reviewer.id);
+      if (!session) {
+        throw new APIError("INTERNAL_SERVER_ERROR", { message: "Couldn't start a session." });
+      }
+      await setSessionCookie(ctx, { session, user: reviewer });
+      return ctx.json({ token: session.token });
+    }),
+  },
+};
+
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -50,7 +82,7 @@ export const auth = betterAuth({
       : {}),
     ...(appleConfig ? { apple: appleConfig } : {}),
   },
-  plugins: [expo()],
+  plugins: [expo(), reviewerLogin],
   // Long-lived sessions for the native app (token persisted in SecureStore).
   session: {
     expiresIn: 60 * 60 * 24 * 180, // ~6 months

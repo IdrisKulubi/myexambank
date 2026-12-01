@@ -212,6 +212,42 @@ export function setFeatureRequestStatus(
   });
 }
 
+export type UploadStatus = "pending" | "approved" | "rejected";
+
+export type AdminUpload = Paper & {
+  status: UploadStatus;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  uploader: { name: string | null; email: string } | null;
+};
+
+export function listAdminUploads(status: UploadStatus): Promise<{ uploads: AdminUpload[] }> {
+  return apiFetch(withQuery("/api/admin/uploads", { status }));
+}
+
+export function reviewUpload(
+  id: string,
+  body: { action: "approve" | "reject"; note?: string | null },
+): Promise<{ upload: { id: string; status: UploadStatus } }> {
+  return apiFetch(`/api/admin/uploads/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(body),
+  });
+}
+
+export type AdminSettings ={ reviewerLogin: boolean };
+
+export function getAdminSettings(): Promise<AdminSettings> {
+  return apiFetch("/api/admin/settings");
+}
+
+export function setReviewerLoginEnabled(reviewerLogin: boolean): Promise<AdminSettings> {
+  return apiFetch("/api/admin/settings", {
+    method: "PATCH",
+    body: JSON.stringify({ reviewerLogin }),
+  });
+}
+
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;

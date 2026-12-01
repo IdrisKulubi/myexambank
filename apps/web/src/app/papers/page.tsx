@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import Header from "@/components/Header";
 import AppBanner from "@/components/app/AppBanner";
 import PapersBrowser from "@/components/papers/PapersBrowser";
@@ -19,7 +20,10 @@ export default function PapersPage() {
           Past papers
         </h1>
         <p className="mt-2 font-montserrat text-gray-600">
-          Search past exams and CATs by course code or name.
+          Search past exams and CATs by course code or name.{" "}
+          <Link href="/upload" className="font-semibold text-primary hover:underline">
+            Have one that isn&apos;t here? Upload it
+          </Link>
         </p>
         <div className="mt-6">
           <PapersBrowser />

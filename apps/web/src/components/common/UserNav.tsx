@@ -1,6 +1,6 @@
 "use client";
 
-import { FileText, LogOut } from "lucide-react";
+import { FileText, ListChecks, LogOut, UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { signOut } from "@/lib/auth-client";
@@ -78,6 +78,19 @@ export function UserNav({
             <span className="text-black">Papers</span>
           </Link>
         </DropdownMenuItem>
+        <DropdownMenuItem asChild className="hover:cursor-pointer hover:bg-gray-100">
+          <Link href="/upload">
+            <UploadCloud className="mr-2 h-4 w-4 text-black" />
+            <span className="text-black">Upload a paper</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild className="hover:cursor-pointer hover:bg-gray-100">
+          <Link href="/uploads">
+            <ListChecks className="mr-2 h-4 w-4 text-black" />
+            <span className="text-black">My uploads</span>
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
             void handleSignOut();

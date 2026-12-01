@@ -6,6 +6,7 @@ import {
   DisclosurePanel,
 } from "@headlessui/react";
 import { Bars3Icon, XMarkIcon } from "@heroicons/react/24/outline";
+import { UploadCloud } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "@/lib/auth-client";
@@ -61,6 +62,15 @@ export default function Header() {
                   </div>
                 )}
                 <div className="hidden sm:flex gap-6 items-center sm:ml-6">
+                  {pathname !== "/upload" && (
+                    <Link
+                      href="/upload"
+                      className="inline-flex items-center gap-2 text-[#2D2D2D] text-xl font-normal font-montserrat hover:text-primary"
+                    >
+                      <UploadCloud className="h-5 w-5" aria-hidden="true" />
+                      Upload
+                    </Link>
+                  )}
                   {isPending ? (
                     <div className="h-10 w-10 animate-pulse rounded-full bg-gray-200" />
                   ) : user ? (
@@ -133,6 +143,13 @@ export default function Header() {
                     {item.name}
                   </DisclosureButton>
                 ))}
+              <Link
+                href="/upload"
+                className="inline-flex items-center gap-2 text-[#2D2D2D] text-xl font-normal font-montserrat"
+              >
+                <UploadCloud className="h-5 w-5" aria-hidden="true" />
+                Upload a paper
+              </Link>
               {user ? (
                 <Link
                   href="/papers"

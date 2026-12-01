@@ -119,18 +119,54 @@ export function presignUpload(body: {
   });
 }
 
-export function createUpload(body: {
-  key: string;
-  fileName: string;
+export type PaperStatus = "pending" | "approved" | "rejected";
+export type MyUpload = Paper & { status: PaperStatus; reviewNote: string | null };
+
+export type UploadDetails = {
   courseCode: string;
   courseName: string;
   year: number;
-  month?: string;
+  month?: string | null;
   kind: Paper["kind"];
-}): Promise<{ paper: Paper }> {
+};
+
+/** One PDF / Word file, or page photos (in order) that the server joins into one PDF. */
+export function createUpload(
+  body: UploadDetails & ({ key: string; fileName: string } | { pages: string[] }),
+): Promise<{ paper: Paper; status: PaperStatus; reviewNote: string | null }> {
   return apiFetch("/api/uploads", {
     method: "POST",
     body: JSON.stringify(body),
+  });
+}
+
+export function listMyUploads(): Promise<{ uploads: MyUpload[] }> {
+  return apiFetch("/api/uploads/mine");
+}
+
+/**
+ * PUTs a file straight to storage through a presigned URL. XHR (not fetch) so the
+ * page can show upload progress (0..1).
+ */
+export function putToStorage(
+  url: string,
+  body: Blob,
+  contentType: string,
+  onProgress: (fraction: number) => void,
+): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) onProgress(e.loaded / e.total);
+    };
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? resolve()
+        : reject(new Error("The upload didn't go through. Please try again."));
+    xhr.onerror = () => reject(new Error("Couldn't upload. Check your connection and try again."));
+    xhr.send(body);
   });
 }
 

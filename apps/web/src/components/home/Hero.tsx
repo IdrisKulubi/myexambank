@@ -1,5 +1,6 @@
 import Link from "next/link";
 import HeroGraphic from "./HeroGraphic";
+import StoreBadges from "../app/StoreBadges";
 
 const Hero = () => {
   return (
@@ -30,6 +31,8 @@ const Hero = () => {
             <p className="font-montserrat pt-4 text-[#475467] text-base sm:text-lg">
               Got a paper that&apos;s missing? Upload it and help other students.
             </p>
+            <StoreBadges size="lg" className="pt-8" />
+            {/* StoreBadges renders nothing until NEXT_PUBLIC_IOS_APP_URL / NEXT_PUBLIC_ANDROID_APP_URL are set. */}
           </div>
           <div className="max-w-[570px] w-full mt-10 sm:mt-0">
             <HeroGraphic />

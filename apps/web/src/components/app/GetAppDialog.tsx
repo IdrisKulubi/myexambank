@@ -10,6 +10,7 @@ import {
   detectMobileOS,
   type MobileOS,
 } from "@/lib/app-links";
+import StoreBadges from "./StoreBadges";
 
 export type GetAppIntent = "save" | "download" | "general";
 
@@ -49,13 +50,11 @@ export default function GetAppDialog({ intent, paperId, onClose }: Props) {
 
   const copy = COPY[intent ?? "general"];
   const Icon = intent === "download" ? Download : intent === "save" ? Bookmark : Smartphone;
-  // On a phone, lead with that phone's store; on desktop show whatever exists.
-  const stores = [
-    IOS_APP_URL && (os === null || os === "ios") ? { label: "App Store", href: IOS_APP_URL } : null,
-    ANDROID_APP_URL && (os === null || os === "android")
-      ? { label: "Google Play", href: ANDROID_APP_URL }
-      : null,
-  ].filter((s): s is { label: string; href: string } => s !== null);
+  // On a phone, show only that phone's store; on desktop show whatever exists.
+  const hasStore = Boolean(
+    (IOS_APP_URL && (os === null || os === "ios")) ||
+      (ANDROID_APP_URL && (os === null || os === "android")),
+  );
 
   return (
     <Dialog open={intent !== null} onClose={onClose} className="relative z-50">
@@ -103,20 +102,8 @@ export default function GetAppDialog({ intent, paperId, onClose }: Props) {
                 Open in the app
               </a>
             )}
-            {stores.length > 0 ? (
-              <div className="flex flex-wrap gap-3">
-                {stores.map((s) => (
-                  <a
-                    key={s.label}
-                    href={s.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex flex-1 items-center justify-center rounded-lg border border-[#2D2D2D] px-4 py-2.5 font-montserrat text-sm font-semibold text-[#2D2D2D] hover:bg-gray-50"
-                  >
-                    Get it on {s.label}
-                  </a>
-                ))}
-              </div>
+            {hasStore ? (
+              <StoreBadges os={os} className="justify-center" />
             ) : (
               <p className="text-sm text-gray-500">
                 The app is coming soon to the App Store and Google Play.

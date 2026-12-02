@@ -23,7 +23,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0D87E1"
       },
-      "package": "com.myexambank.app"
+      "package": "com.myexamhub.app"
     },
     "web": {
       "bundler": "metro",

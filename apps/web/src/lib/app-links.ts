@@ -2,7 +2,7 @@
  * Where the mobile app lives. Store URLs come from env so they can be filled in once the
  * listings are live; any that are unset simply don't render a badge.
  *   NEXT_PUBLIC_IOS_APP_URL      e.g. https://apps.apple.com/app/id0000000000
- *   NEXT_PUBLIC_ANDROID_APP_URL  e.g. https://play.google.com/store/apps/details?id=com.myexambank.app
+ *   NEXT_PUBLIC_ANDROID_APP_URL  e.g. https://play.google.com/store/apps/details?id=com.myexamhub.app
  */
 export const IOS_APP_URL = process.env.NEXT_PUBLIC_IOS_APP_URL || null;
 export const ANDROID_APP_URL = process.env.NEXT_PUBLIC_ANDROID_APP_URL || null;

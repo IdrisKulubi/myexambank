@@ -30,6 +30,36 @@ const STORES: Record<Store, { href: string | null; eyebrow: string; name: string
   android: { href: ANDROID_APP_URL, eyebrow: "GET IT ON", name: "Google Play", label: "Get MyExamHub on Google Play" },
 };
 
+/**
+ * Shown in place of the Google Play badge while the Android listing is still in review.
+ * Same footprint as a real badge, but light and dashed so it clearly isn't a link yet.
+ */
+function PlayComingSoon({ big }: { big: boolean }) {
+  return (
+    <div
+      role="note"
+      aria-label="MyExamHub for Android is coming soon to Google Play"
+      className={`inline-flex select-none items-center gap-2.5 rounded-xl border border-dashed border-gray-400 bg-white/70 text-gray-900 backdrop-blur-sm ${
+        big ? "h-[60px] px-5" : "h-12 px-4"
+      }`}
+    >
+      <PlayLogo className={`${big ? "h-7 w-7" : "h-6 w-6"} opacity-90`} />
+      <span className="flex flex-col items-start leading-none" aria-hidden="true">
+        <span
+          className={`inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-[#188038] ${big ? "text-xs" : "text-[10px]"}`}
+        >
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34A853] opacity-75" />
+            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#34A853]" />
+          </span>
+          Coming soon to
+        </span>
+        <span className={`mt-1 font-semibold tracking-tight ${big ? "text-2xl" : "text-lg"}`}>Google Play</span>
+      </span>
+    </div>
+  );
+}
+
 interface Props {
   /** On a phone, show only that phone's store. null (desktop or unknown) shows every store that has a link. */
   os?: MobileOS;
@@ -37,10 +67,14 @@ interface Props {
   className?: string;
 }
 
-/** App Store / Google Play badges. Each badge renders only when its store URL is set. */
+/**
+ * App Store / Google Play badges. The App Store badge renders only when its URL is set;
+ * until the Play Store URL is set, a "coming soon" placeholder stands in for Google Play.
+ */
 export default function StoreBadges({ os = null, size = "md", className }: Props) {
   const stores = (["ios", "android"] as const).filter((s) => STORES[s].href && (os === null || os === s));
-  if (stores.length === 0) return null;
+  const playComingSoon = !ANDROID_APP_URL && (os === null || os === "android");
+  if (stores.length === 0 && !playComingSoon) return null;
 
   const big = size === "lg";
   return (
@@ -72,6 +106,7 @@ export default function StoreBadges({ os = null, size = "md", className }: Props
           </a>
         );
       })}
+      {playComingSoon && <PlayComingSoon big={big} />}
     </div>
   );
 }

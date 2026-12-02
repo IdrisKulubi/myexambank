@@ -51,10 +51,11 @@ export default function GetAppDialog({ intent, paperId, onClose }: Props) {
   const copy = COPY[intent ?? "general"];
   const Icon = intent === "download" ? Download : intent === "save" ? Bookmark : Smartphone;
   // On a phone, show only that phone's store; on desktop show whatever exists.
-  const hasStore = Boolean(
-    (IOS_APP_URL && (os === null || os === "ios")) ||
-      (ANDROID_APP_URL && (os === null || os === "android")),
-  );
+  // Until Google Play is live, StoreBadges shows a "coming soon" badge for Android instead.
+  const playPending = !ANDROID_APP_URL;
+  const hasStore = Boolean(IOS_APP_URL && (os === null || os === "ios")) || (os !== "ios");
+  // Only offer to open the app where it can actually be installed.
+  const canOpenApp = os === "ios" ? Boolean(IOS_APP_URL) : os === "android" ? !playPending : false;
 
   return (
     <Dialog open={intent !== null} onClose={onClose} className="relative z-50">
@@ -94,7 +95,7 @@ export default function GetAppDialog({ intent, paperId, onClose }: Props) {
           </ul>
 
           <div className="mt-6 flex flex-col gap-3">
-            {os !== null && (
+            {canOpenApp && (
               <a
                 href={appLink(paperId ? `/papers/${paperId}` : "/")}
                 className="button inline-flex items-center justify-center gap-2 px-5 py-3 font-montserrat font-semibold text-white"
@@ -103,10 +104,24 @@ export default function GetAppDialog({ intent, paperId, onClose }: Props) {
               </a>
             )}
             {hasStore ? (
-              <StoreBadges os={os} className="justify-center" />
+              <StoreBadges os={os} className="justify-center pt-2" />
             ) : (
               <p className="text-sm text-gray-500">
                 The app is coming soon to the App Store and Google Play.
+              </p>
+            )}
+            {playPending && os !== "ios" && (
+              <p className="text-center text-sm text-gray-500">
+                {os === "android" ? (
+                  <>
+                    <span className="font-semibold text-gray-800">Android version is on its way.</span> We&apos;re in the final review with Google Play, so check back in a few days.
+                  </>
+                ) : (
+                  <>
+                    On Android? <span className="font-semibold text-gray-800">The Play Store version lands soon.</span>{" "}
+                    It&apos;s in the final review with Google.
+                  </>
+                )}
               </p>
             )}
             {os === null && (

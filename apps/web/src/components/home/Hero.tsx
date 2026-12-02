@@ -32,7 +32,6 @@ const Hero = () => {
               Got a paper that&apos;s missing? Upload it and help other students.
             </p>
             <StoreBadges size="lg" className="pt-8" />
-            {/* StoreBadges renders nothing until NEXT_PUBLIC_IOS_APP_URL / NEXT_PUBLIC_ANDROID_APP_URL are set. */}
           </div>
           <div className="max-w-[570px] w-full mt-10 sm:mt-0">
             <HeroGraphic />

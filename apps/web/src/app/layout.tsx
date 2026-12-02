@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 import { Inter, Montserrat, Lato } from "next/font/google";
 import FeatureRequestWidget from "@/components/feedback/FeatureRequestWidget";
 import { cn } from "@/lib/utils";
@@ -34,6 +35,7 @@ export default function RootLayout({
       >
         {children}
         <FeatureRequestWidget />
+        <Analytics />
       </body>
     </html>
   );

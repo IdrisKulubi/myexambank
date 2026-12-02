@@ -50,7 +50,6 @@ function PlayComingSoon({ big }: { big: boolean }) {
         >
           <span className="relative flex h-1.5 w-1.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34A853] opacity-75" />
-            <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#34A853]" />
           </span>
           Coming soon to
         </span>

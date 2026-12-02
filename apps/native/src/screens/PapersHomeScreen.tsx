@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   FlatList,
+  useWindowDimensions,
   Image,
   Pressable,
   RefreshControl,
@@ -17,6 +18,8 @@ import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import FilterBar from "../components/FilterBar";
+import FadingScrollBox from "../components/FadingScrollBox";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import LogoLoader from "../components/LogoLoader";
 import OfflineBanner from "../components/OfflineBanner";
 import SavedPapersSheet from "../components/SavedPapersSheet";
@@ -127,6 +130,64 @@ function matchesFilters(p: Paper, f: PaperFilters) {
   );
 }
 
+/** Height of the floating tab bar (above the home-indicator inset). */
+const TAB_BAR = 64;
+
+/**
+ * Search / filter results in one card that scrolls inside itself, with the
+ * same soft edges as the subject list: the title, search field and filter
+ * pills stay put above it.
+ *
+ * The card runs to the bottom of the screen and passes under the floating
+ * tab bar (as iOS lists do), with bottom padding so the last row can scroll
+ * clear of the bar. Its top is re-measured once the large title and search
+ * field have settled, since the first layout pass reports it too low.
+ */
+function ResultsBox({ papers, onOpen }: { papers: Paper[]; onOpen: (p: Paper) => void }) {
+  const { height } = useWindowDimensions();
+  const { bottom } = useSafeAreaInsets();
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
+  const [top, setTop] = useState<number | null>(null);
+
+  function measure() {
+    ref.current?.measureInWindow((_x, y) => {
+      if (y > 0) setTop((prev) => (prev !== null && Math.abs(prev - y) < 1 ? prev : y));
+    });
+  }
+  useEffect(() => {
+    const t1 = setTimeout(measure, 120);
+    const t2 = setTimeout(measure, 450);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, []);
+
+  const cardHeight = Math.max(320, height - (top ?? height * 0.3) - Math.max(bottom * 0.5, 8));
+  return (
+    <View ref={ref} collapsable={false} onLayout={measure}>
+      <FadingScrollBox
+        maxHeight={cardHeight}
+        style={{ height: cardHeight }}
+        fade={64}
+        contentContainerStyle={{ paddingBottom: bottom + TAB_BAR + 12 }}
+      >
+        {papers.map((p, i) => (
+          <PaperRow
+            key={p.id}
+            paper={p}
+            inset={false}
+            first={i === 0}
+            last={i === papers.length - 1}
+            onPress={() => onOpen(p)}
+            onOpenFromMenu={() => onOpen(p)}
+          />
+        ))}
+      </FadingScrollBox>
+    </View>
+  );
+}
+
 function SectionTitle({ title, detail }: { title: string; detail?: string }) {
   const { type } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -230,6 +291,7 @@ export default function PapersHomeScreen() {
   const found = results.data?.papers;
   const data: Paper[] = searching ? (offlineSearch ? localMatches : (found ?? [])) : recentPapers;
   const filterLabel = describeFilters(filters);
+  const boxed = searching && data.length > 0;
 
   const banner = (
     <OfflineBanner
@@ -244,7 +306,7 @@ export default function PapersHomeScreen() {
   );
 
   const resultDetail = found
-    ? `${found.length}${found.length === 50 ? "+" : ""} papers${query ? ` for “${query}”` : ""}${filterLabel ? ` · ${filterLabel}` : ""}`
+    ? `${found.length}${found.length === 50 ? "+" : ""} ${found.length === 1 ? "paper" : "papers"}${query ? ` for “${query}”` : ""}${query && filterLabel ? ` · ${filterLabel}` : ""}`
     : undefined;
   const header = searching ? (
     <SectionTitle
@@ -322,7 +384,8 @@ export default function PapersHomeScreen() {
         }}
       />
       <FlatList
-        data={data}
+        // Results live in their own scrolling card (ResultsBox); the latest list pages normally.
+        data={boxed ? [] : data}
         keyExtractor={(p) => p.id}
         renderItem={({ item, index }) => (
           <PaperRow
@@ -345,9 +408,12 @@ export default function PapersHomeScreen() {
               />
             ) : null}
             {header}
+            {boxed ? (
+              <ResultsBox papers={data} onOpen={(p) => router.push(`/papers/${p.id}` as Href)} />
+            ) : null}
           </>
         }
-        ListEmptyComponent={empty ?? undefined}
+        ListEmptyComponent={boxed ? undefined : (empty ?? undefined)}
         ListFooterComponent={
           !searching && recent.isFetchingNextPage ? (
             <LogoLoader size={32} style={{ marginVertical: 20 }} label="Loading more papers" />

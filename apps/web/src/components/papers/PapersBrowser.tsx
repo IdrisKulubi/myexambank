@@ -11,7 +11,7 @@ import {
 } from "@/lib/api-client";
 import PaperRow from "./PaperRow";
 import LogoLoader from "@/components/common/LogoLoader";
-import FilterChips from "./FilterChips";
+import FilterBar from "./FilterBar";
 
 const PAGE_SIZE = 30;
 const RESULT_LIMIT = 50;
@@ -96,7 +96,7 @@ function Results({
           </ul>
           {papers && papers.length >= RESULT_LIMIT && (
             <p className="border-t border-[#EAECF0] px-6 py-3 text-center text-sm text-gray-500">
-              Showing the top {RESULT_LIMIT}. Pick a year or programme to narrow it down.
+              Showing the top {RESULT_LIMIT}. Pick a subject or year to narrow it down.
             </p>
           )}
         </>
@@ -276,7 +276,7 @@ export default function PapersBrowser({ initial = {} }: { initial?: BrowserIniti
         )}
       </div>
 
-      <FilterChips facets={facets} filters={filters} onChange={setFilters} />
+      <FilterBar facets={facets} loading={loading} filters={filters} onChange={setFilters} />
 
       {active && (
         <Results

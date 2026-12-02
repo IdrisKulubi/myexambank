@@ -40,7 +40,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
           Past papers
         </h1>
         <p className="mt-2 font-montserrat text-gray-600">
-          Search by course code or name, or narrow it down by type, year and programme.{" "}
+          Search by course code or name, or pick a subject and year.{" "}
           <Link href="/upload" className="font-semibold text-primary hover:underline">
             Have one that isn&apos;t here? Upload it
           </Link>

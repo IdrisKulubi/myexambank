@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import {
-  FlatList,
   Modal,
   Platform,
   Pressable,
@@ -15,6 +14,7 @@ import { Feather, Ionicons } from "@expo/vector-icons";
 import type { PaperFilters, SearchFacets } from "../lib/api";
 import { rememberSubject, useRecentSubjects } from "../lib/recent-subjects";
 import LogoLoader from "./LogoLoader";
+import FadingScrollBox from "./FadingScrollBox";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
@@ -140,18 +140,17 @@ function SheetShell({
   );
 }
 
+/** One row inside the subject card (the card supplies the rounding). */
 function CheckRow({
   title,
   detail,
   selected,
-  first,
   last,
   onPress,
 }: {
   title: string;
   detail?: string;
   selected: boolean;
-  first: boolean;
   last: boolean;
   onPress: () => void;
 }) {
@@ -163,12 +162,7 @@ function CheckRow({
       accessibilityRole="button"
       accessibilityState={{ selected }}
       accessibilityLabel={detail ? `${title}, ${detail}` : title}
-      style={({ pressed }) => [
-        styles.row,
-        first && styles.first,
-        last && styles.last,
-        pressed && { backgroundColor: colors.cellPressed },
-      ]}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: colors.cellPressed }]}
     >
       <View style={[styles.rowBody, !last && styles.separator]}>
         <Text style={[type.body, { fontWeight: "600", flex: 1 }]}>{title}</Text>
@@ -190,6 +184,11 @@ function Unavailable() {
   );
 }
 
+/**
+ * Subject picker. The title, search and Recent stay put; the full list scrolls
+ * inside one rounded card whose top and bottom rims shade as rows slide under
+ * them (FadingScrollBox), so the card never grows past the sheet.
+ */
 function SubjectSheet({
   visible,
   facets,
@@ -215,22 +214,6 @@ function SubjectSheet({
   const recentShown = q
     ? []
     : recent.map((code) => all.find((s) => s.value === code)).filter((s): s is NonNullable<typeof s> => !!s);
-
-  type Item = { key: string; header?: string; code?: string; count?: number; first?: boolean; last?: boolean };
-  const items: Item[] = [];
-  if (selected && !q) items.push({ key: "any", code: undefined, first: true, last: true });
-  if (recentShown.length) {
-    items.push({ key: "h-recent", header: "Recent" });
-    recentShown.forEach((s, i) =>
-      items.push({ key: `r-${s.value}`, code: s.value, count: s.count, first: i === 0, last: i === recentShown.length - 1 }),
-    );
-  }
-  if (shown.length) {
-    items.push({ key: "h-all", header: q ? "Matches" : "All subjects" });
-    shown.forEach((s, i) =>
-      items.push({ key: s.value, code: s.value, count: s.count, first: i === 0, last: i === shown.length - 1 }),
-    );
-  }
 
   function pick(code: string | undefined) {
     if (code) rememberSubject(code);
@@ -268,37 +251,61 @@ function SubjectSheet({
           </Pressable>
         ) : null}
       </View>
+
       {!facets ? (
         unavailable ? <Unavailable /> : <LogoLoader size={40} style={{ marginTop: 40 }} label="Loading subjects" />
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(i) => i.key}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          contentContainerStyle={{ paddingBottom: 40 }}
-          renderItem={({ item }) =>
-            item.header ? (
-              <Text style={styles.sectionHeader}>{item.header.toUpperCase()}</Text>
-            ) : item.key === "any" ? (
-              <View style={{ marginBottom: 8 }}>
-                <CheckRow title="Any subject" selected={false} first last onPress={() => pick(undefined)} />
-              </View>
-            ) : (
-              <CheckRow
-                title={item.code!}
-                detail={`${item.count!.toLocaleString()} ${item.count === 1 ? "paper" : "papers"}`}
-                selected={item.code === selected}
-                first={!!item.first}
-                last={!!item.last}
-                onPress={() => pick(item.code)}
-              />
-            )
-          }
-          ListEmptyComponent={
-            <Text style={[type.subheadline, { textAlign: "center", marginTop: 32 }]}>No subject matches “{find}”.</Text>
-          }
-        />
+        <>
+          {recentShown.length ? (
+            <>
+              <Text style={styles.sectionHeader}>RECENT</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                contentContainerStyle={styles.recentRow}
+              >
+                {recentShown.map((s) => (
+                  <Pill
+                    key={s.value}
+                    label={s.value}
+                    value={s.value === selected ? s.value : undefined}
+                    accessibilityLabel={`${s.value}, ${s.count} papers`}
+                    onPress={() => pick(s.value)}
+                  />
+                ))}
+              </ScrollView>
+            </>
+          ) : null}
+
+          <View style={styles.listHead}>
+            <Text style={type.footnote}>{q ? "MATCHES" : "ALL SUBJECTS"}</Text>
+            {selected && !q ? (
+              <Pressable onPress={() => pick(undefined)} hitSlop={8} accessibilityRole="button">
+                <Text style={[type.footnote, { color: colors.tint, fontWeight: "600" }]}>Any subject</Text>
+              </Pressable>
+            ) : null}
+          </View>
+
+          {shown.length ? (
+            <FadingScrollBox maxHeight={10000} fade={64} style={styles.listBox}>
+              {shown.map((s, i) => (
+                <CheckRow
+                  key={s.value}
+                  title={s.value}
+                  detail={`${s.count.toLocaleString()} ${s.count === 1 ? "paper" : "papers"}`}
+                  selected={s.value === selected}
+                  last={i === shown.length - 1}
+                  onPress={() => pick(s.value)}
+                />
+              ))}
+            </FadingScrollBox>
+          ) : (
+            <Text style={[type.subheadline, { textAlign: "center", marginTop: 32 }]}>
+              No subject matches “{find}”.
+            </Text>
+          )}
+        </>
       )}
     </SheetShell>
   );
@@ -333,7 +340,13 @@ function YearSheet({
       {!facets ? (
         unavailable ? <Unavailable /> : <LogoLoader size={40} style={{ marginTop: 40 }} label="Loading years" />
       ) : (
-        <ScrollView contentContainerStyle={styles.grid}>
+        <FadingScrollBox
+          maxHeight={10000}
+          fade={64}
+          surface={colors.groupedBackground}
+          style={styles.gridBox}
+          contentContainerStyle={styles.grid}
+        >
           {selected !== undefined ? (
             <Pressable
               onPress={() => pick(undefined)}
@@ -361,7 +374,7 @@ function YearSheet({
               </Pressable>
             );
           })}
-        </ScrollView>
+        </FadingScrollBox>
       )}
     </SheetShell>
   );
@@ -510,13 +523,24 @@ const makeStyles = (colors: Colors, type: TextStyles) =>
       paddingTop: 18,
       paddingBottom: 6,
     },
-    row: { marginHorizontal: grouped.inset, backgroundColor: colors.cell, paddingLeft: 16 },
+    row: { backgroundColor: colors.cell, paddingLeft: 16 },
+    listHead: {
+      flexDirection: "row",
+      alignItems: "flex-end",
+      justifyContent: "space-between",
+      paddingHorizontal: grouped.inset + 16,
+      paddingTop: 18,
+      paddingBottom: 6,
+    },
+    recentRow: { paddingHorizontal: grouped.inset, gap: 8 },
+    // Fills the space left in the sheet and no more; the rows scroll inside it.
+    listBox: { flexShrink: 1, marginBottom: 28 },
     rowBody: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingRight: 14, gap: 10 },
     separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
-    first: { borderTopLeftRadius: grouped.radius, borderTopRightRadius: grouped.radius },
-    last: { borderBottomLeftRadius: grouped.radius, borderBottomRightRadius: grouped.radius },
 
-    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: grouped.inset, paddingTop: 8, paddingBottom: 40 },
+    grid: { flexDirection: "row", flexWrap: "wrap", gap: 10, paddingHorizontal: grouped.inset, paddingTop: 8, paddingBottom: 24 },
+    // Same scroll-inside behaviour as the subject card, but the tiles sit on the sheet itself.
+    gridBox: { flexShrink: 1, marginHorizontal: 0, borderRadius: 0, backgroundColor: "transparent", marginBottom: 20 },
     tile: {
       width: "31.2%",
       paddingVertical: 14,

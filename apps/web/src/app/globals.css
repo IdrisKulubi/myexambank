@@ -158,6 +158,76 @@
 html {
   scroll-behavior: smooth;
 }
+
+/*
+  Soft scroll edges (FadeScroll): rows dissolve into the surface and pass under a
+  gentle shade. Cosine-eased stops, so there's no visible line where it starts/ends.
+  --fade-rgb is the surface colour; --shade-* the dark tint. Dark theme overrides below.
+*/
+:root {
+  --fade-rgb: 255 255 255;
+  --shade-rgb: 16 24 40;
+  --shade-peak: 0.09;
+}
+html.dark {
+  --fade-rgb: 17 26 43;
+  --shade-rgb: 0 0 0;
+  --shade-peak: 0.45;
+}
+.fade-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 56px;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+  --a0: 1;
+  --a1: 0.962;
+  --a2: 0.854;
+  --a3: 0.691;
+  --a4: 0.5;
+  --a5: 0.309;
+  --a6: 0.146;
+  --a7: 0.038;
+  background:
+    linear-gradient(
+      var(--fade-dir),
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a0))) 0%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a1))) 12.5%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a2))) 25%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a3))) 37.5%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a4))) 50%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a5))) 62.5%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a6))) 75%,
+      rgb(var(--shade-rgb) / calc(var(--shade-peak) * var(--a7))) 87.5%,
+      rgb(var(--shade-rgb) / 0) 100%
+    ),
+    linear-gradient(
+      var(--fade-dir),
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a0))) 0%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a1))) 12.5%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a2))) 25%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a3))) 37.5%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a4))) 50%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a5))) 62.5%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a6))) 75%,
+      rgb(var(--fade-rgb) / calc(0.92 * var(--a7))) 87.5%,
+      rgb(var(--fade-rgb) / 0) 100%
+    );
+}
+.fade-edge-top {
+  top: 0;
+  --fade-dir: to bottom;
+}
+.fade-edge-bottom {
+  bottom: 0;
+  --fade-dir: to top;
+}
+@media (prefers-reduced-motion: reduce) {
+  .fade-edge {
+    transition: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

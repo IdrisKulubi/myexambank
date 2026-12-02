@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Inter, Montserrat, Lato } from "next/font/google";
 import FeatureRequestWidget from "@/components/feedback/FeatureRequestWidget";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,10 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* Sets the dark class before first paint, so the page never flashes light. */}
+        <Script id="theme-init" strategy="beforeInteractive">
+          {THEME_INIT_SCRIPT}
+        </Script>
       </head>
       <body
         className={cn(inter.className, montserrat.className, lato.className)}

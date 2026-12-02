@@ -21,10 +21,12 @@ type ContentProps = {
   busy?: boolean;
   /** Hide the chevron (the lifted preview has nowhere to go). */
   chevron?: boolean;
+  /** Opened before on this phone. */
+  viewed?: boolean;
 };
 
 /** Icon + text + trailing accessories, shared by the list row and the lifted preview. */
-export function PaperRowContent({ paper, showCourse, separator, busy, chevron = true }: ContentProps) {
+export function PaperRowContent({ paper, showCourse, separator, busy, chevron = true, viewed = false }: ContentProps) {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const saved = useIsSaved(paper.id);
@@ -40,7 +42,12 @@ export function PaperRowContent({ paper, showCourse, separator, busy, chevron = 
           <Text style={type.body} numberOfLines={2}>
             {title}
           </Text>
-          {!showCourse ? <Text style={type.footnote}>{paper.kind === "cat" ? "CAT" : "Exam"}</Text> : null}
+          {!showCourse ? (
+            <Text style={type.footnote}>
+              {paper.kind === "cat" ? "CAT" : "Exam"}
+              {viewed ? <Text style={{ color: colors.success }}>{"  ✓ Opened"}</Text> : null}
+            </Text>
+          ) : null}
         </View>
         <View style={styles.trailing}>
           {showCourse && paper.kind === "cat" ? <Text style={styles.cat}>CAT</Text> : null}
@@ -74,6 +81,7 @@ export default function PaperRow({
   current = false,
   busy = false,
   inset = true,
+  viewed = false,
   onOpenFromMenu,
 }: {
   paper: Paper;
@@ -85,6 +93,8 @@ export default function PaperRow({
   busy?: boolean;
   /** false when the row sits inside a container that already insets and rounds it. */
   inset?: boolean;
+  /** Opened before on this phone (shown on course sittings). */
+  viewed?: boolean;
   /** Enables touch-and-hold → context menu; called by its "Open" action. */
   onOpenFromMenu?: () => void;
 }) {
@@ -149,6 +159,7 @@ export default function PaperRow({
           paper.sitting,
           paper.kind === "cat" ? "CAT" : null,
           current ? "current paper" : null,
+          viewed ? "opened" : null,
         ]
           .filter(Boolean)
           .join(", ")}
@@ -158,7 +169,7 @@ export default function PaperRow({
           (pressed || current) && { backgroundColor: current ? colors.tintSoft : colors.cellPressed },
         ]}
       >
-        <PaperRowContent paper={paper} showCourse={showCourse} separator={!last} busy={busy} />
+        <PaperRowContent paper={paper} showCourse={showCourse} separator={!last} busy={busy} viewed={viewed} />
       </Pressable>
     </Animated.View>
   );

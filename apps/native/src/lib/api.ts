@@ -202,12 +202,22 @@ export function listPapers(cursor?: string | null, limit = 30) {
   );
 }
 
-export type SearchParams = {
-  q: string;
+export type PaperFilters = {
   prefix?: string;
   year?: number;
   kind?: PaperKind;
+};
+
+export type SearchParams = PaperFilters & {
+  q?: string;
   limit?: number;
+};
+
+export type FacetCount<T> = { value: T; count: number };
+export type SearchFacets = {
+  kind: FacetCount<PaperKind>[];
+  year: FacetCount<number>[];
+  prefix: FacetCount<string>[];
 };
 
 export async function searchPapers({ q, prefix, year, kind, limit }: SearchParams) {
@@ -215,6 +225,13 @@ export async function searchPapers({ q, prefix, year, kind, limit }: SearchParam
     `/api/papers/search${qs({ q, prefix, year, kind, limit })}`,
   );
   return papers;
+}
+
+/** Search (q optional) plus counts per type, year and programme for the filter chips. */
+export function searchWithFacets({ q, prefix, year, kind, limit }: SearchParams) {
+  return apiFetch<{ papers: Paper[]; facets: SearchFacets }>(
+    `/api/papers/search${qs({ q, prefix, year, kind, limit, facets: 1 })}`,
+  );
 }
 
 export async function papersByCourse(code: string) {

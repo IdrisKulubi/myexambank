@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { papers } from "@/db/schema";
@@ -9,7 +9,8 @@ import { isPublished, normalizeCourseCode, paperColumns, toPaper } from "@/lib/p
 export const dynamic = "force-dynamic";
 
 const querySchema = z.object({
-  q: z.string().trim().min(1).max(200),
+  // Optional: filters alone ("BBIT CATs from 2024") are a valid search.
+  q: z.string().trim().max(200).default(""),
   prefix: z
     .string()
     .trim()
@@ -19,7 +20,19 @@ const querySchema = z.object({
   year: z.coerce.number().int().min(1900).max(2100).optional(),
   kind: z.enum(["exam", "cat", "other"]).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(50),
+  /** "1" also returns counts per type, year and programme for the filter chips. */
+  facets: z.enum(["0", "1"]).optional(),
 });
+
+export type FacetCount<T> = { value: T; count: number };
+export type SearchFacets = {
+  kind: FacetCount<"exam" | "cat" | "other">[];
+  year: FacetCount<number>[];
+  prefix: FacetCount<string>[];
+};
+
+const MAX_PREFIX_FACETS = 300; // every subject, so the app's subject picker is complete
+const MAX_YEAR_FACETS = 30;
 
 /**
  * "bee31 electro" -> "bee31:* & electro:*". Only letter/digit tokens are kept,
@@ -34,57 +47,108 @@ function prefixTsQuery(q: string): string | null {
     .join(" & ");
 }
 
-/** Public (see /api/papers). */
+/**
+ * Public (see /api/papers).
+ * GET /api/papers/search?q=&kind=&year=&prefix=&facets=1
+ * With no q and no filters it returns the newest papers (and facets for the whole library).
+ */
 export async function GET(req: Request) {
   const sp = new URL(req.url).searchParams;
   const parsed = querySchema.safeParse({
-    q: sp.get("q") ?? "",
+    q: sp.get("q") ?? undefined,
     prefix: sp.get("prefix") || undefined,
     year: sp.get("year") || undefined,
     kind: sp.get("kind") || undefined,
     limit: sp.get("limit") || undefined,
+    facets: sp.get("facets") || undefined,
   });
   if (!parsed.success) return badRequest(parsed.error);
-  const { q, prefix, year, kind, limit } = parsed.data;
+  const { q, prefix, year, kind, limit, facets } = parsed.data;
 
-  const fullQ = sql`websearch_to_tsquery('simple', ${q})`;
-  const pq = prefixTsQuery(q);
-  const prefixQ = pq ? sql`to_tsquery('simple', ${pq})` : null;
-  const codeGuess = normalizeCourseCode(q);
+  let match: SQL | undefined;
+  let score: SQL<number> | undefined;
+  if (q) {
+    const fullQ = sql`websearch_to_tsquery('simple', ${q})`;
+    const pq = prefixTsQuery(q);
+    const prefixQ = pq ? sql`to_tsquery('simple', ${pq})` : null;
+    const codeGuess = normalizeCourseCode(q);
 
-  // Match on: full-text (websearch syntax), prefix full-text (partial codes such
-  // as "BEE31"), or trigram similarity (typos such as "electromagnetc"). The
-  // `%` / `<%` operators are served by the gin_trgm_ops index on search_text.
-  const match = or(
-    sql`${papers.search} @@ ${fullQ}`,
-    prefixQ ? sql`${papers.search} @@ ${prefixQ}` : undefined,
-    sql`${papers.searchText} % ${q}`,
-    sql`${q} <% ${papers.searchText}`,
-  );
+    // Match on: full-text (websearch syntax), prefix full-text (partial codes such
+    // as "BEE31"), or trigram similarity (typos such as "electromagnetc"). The
+    // `%` / `<%` operators are served by the gin_trgm_ops index on search_text.
+    match = or(
+      sql`${papers.search} @@ ${fullQ}`,
+      prefixQ ? sql`${papers.search} @@ ${prefixQ}` : undefined,
+      sql`${papers.searchText} % ${q}`,
+      sql`${q} <% ${papers.searchText}`,
+    );
 
-  const prefixRank = prefixQ
-    ? sql`ts_rank(${papers.search}, ${prefixQ}) * 2`
-    : sql`0`;
+    const prefixRank = prefixQ ? sql`ts_rank(${papers.search}, ${prefixQ}) * 2` : sql`0`;
+    score = sql<number>`(
+      ts_rank(${papers.search}, ${fullQ}) * 4
+      + ${prefixRank}
+      + word_similarity(${q}, ${papers.searchText})
+      + similarity(${papers.searchText}, ${q}) * 0.5
+      + (case when ${papers.courseCode} = ${codeGuess} then 2 else 0 end)
+    )`;
+  }
 
-  const score = sql<number>`(
-    ts_rank(${papers.search}, ${fullQ}) * 4
-    + ${prefixRank}
-    + word_similarity(${q}, ${papers.searchText})
-    + similarity(${papers.searchText}, ${q}) * 0.5
-    + (case when ${papers.courseCode} = ${codeGuess} then 2 else 0 end)
-  )`;
+  const byPrefix = prefix ? eq(papers.coursePrefix, prefix) : undefined;
+  const byYear = year !== undefined ? eq(papers.year, year) : undefined;
+  const byKind = kind ? eq(papers.kind, kind) : undefined;
+  const where = (...extra: (SQL | undefined)[]) => and(isPublished, match, ...extra);
 
-  const filters: (SQL | undefined)[] = [isPublished, match];
-  if (prefix) filters.push(eq(papers.coursePrefix, prefix));
-  if (year !== undefined) filters.push(eq(papers.year, year));
-  if (kind) filters.push(eq(papers.kind, kind));
-
-  const rows = await db
-    .select({ ...paperColumns, score })
+  const rowsQuery = db
+    .select(paperColumns)
     .from(papers)
-    .where(and(...filters))
-    .orderBy(desc(score), sql`${papers.year} desc nulls last`, asc(papers.id))
+    .where(where(byPrefix, byYear, byKind))
+    .orderBy(
+      ...(score ? [desc(score)] : []),
+      sql`${papers.year} desc nulls last`,
+      desc(papers.createdAt),
+      asc(papers.id),
+    )
     .limit(limit);
 
-  return NextResponse.json({ papers: rows.map(toPaper) });
+  if (facets !== "1") {
+    const rows = await rowsQuery;
+    return NextResponse.json({ papers: rows.map(toPaper) });
+  }
+
+  // Each facet is counted with the *other* filters applied, so a chip shows how
+  // many papers you'd get by switching to it, not just the ones already showing.
+  const n = count();
+  const [rows, kindRows, yearRows, prefixRows] = await Promise.all([
+    rowsQuery,
+    db
+      .select({ value: papers.kind, count: n })
+      .from(papers)
+      .where(where(byPrefix, byYear))
+      .groupBy(papers.kind),
+    db
+      .select({ value: papers.year, count: n })
+      .from(papers)
+      .where(where(byPrefix, byKind, isNotNull(papers.year)))
+      .groupBy(papers.year)
+      .orderBy(desc(papers.year))
+      .limit(MAX_YEAR_FACETS),
+    db
+      .select({ value: papers.coursePrefix, count: n })
+      .from(papers)
+      .where(where(byYear, byKind, isNotNull(papers.coursePrefix)))
+      .groupBy(papers.coursePrefix)
+      .orderBy(desc(n), asc(papers.coursePrefix))
+      .limit(MAX_PREFIX_FACETS),
+  ]);
+
+  const kindOrder = ["exam", "cat", "other"] as const;
+  const result: SearchFacets = {
+    kind: kindOrder
+      .map((k) => ({ value: k, count: Number(kindRows.find((r) => r.value === k)?.count ?? 0) }))
+      .filter((f) => f.count > 0),
+    year: yearRows.map((r) => ({ value: r.value as number, count: Number(r.count) })),
+    prefix: prefixRows.map((r) => ({ value: r.value as string, count: Number(r.count) })),
+  };
+
+  return NextResponse.json({ papers: rows.map(toPaper), facets: result });
 }

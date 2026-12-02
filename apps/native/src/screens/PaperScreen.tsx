@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -22,6 +22,9 @@ import Animated, {
 } from "react-native-reanimated";
 import { type Href, Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { getDownloadUrl, getPaper, isApiError, NetworkError, papersByCourse } from "../lib/api";
+import { markViewed, useViewedIds } from "../lib/viewed";
+import SegmentedControl from "../components/SegmentedControl";
+import { Chip, ChipRow } from "../components/FilterChips";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import LogoLoader from "../components/LogoLoader";
@@ -129,6 +132,7 @@ export default function PaperScreen() {
       const local = p.id === paper?.id ? copy : getOfflineCopy(p);
       if (local && !online) {
         await openOfflineCopy(local, p);
+        markViewed(p.id);
         return;
       }
       if (!online) {
@@ -139,6 +143,7 @@ export default function PaperScreen() {
         return;
       }
       const { url } = await getDownloadUrl(p.id);
+      markViewed(p.id);
       // iOS renders PDFs in the in-app browser; Android hands them to a PDF viewer.
       if (Platform.OS === "ios") await WebBrowser.openBrowserAsync(url);
       else await Linking.openURL(url);
@@ -179,7 +184,22 @@ export default function PaperScreen() {
     }
   }
 
-  const sittings = others.data ?? (paper ? [paper] : []);
+  const allSittings = others.data ?? (paper ? [paper] : []);
+  const viewed = useViewedIds();
+  const viewedSet = useMemo(() => new Set(viewed), [viewed]);
+  const [kind, setKind] = useState<"all" | Paper["kind"]>("all");
+  const [year, setYear] = useState<number | "undated" | null>(null);
+  const yearOf = (p: Paper) => p.year ?? ("undated" as const);
+  const kindCounts = (["exam", "cat", "other"] as const)
+    .map((k) => ({ k, n: allSittings.filter((p) => p.kind === k).length }))
+    .filter((x) => x.n > 0);
+  const ofKind = kind === "all" ? allSittings : allSittings.filter((p) => p.kind === kind);
+  const years = [...new Set(ofKind.map(yearOf))].sort((a, b) =>
+    a === "undated" ? 1 : b === "undated" ? -1 : b - a,
+  );
+  const activeYear = year !== null && years.includes(year) ? year : null;
+  const sittings = activeYear === null ? ofKind : ofKind.filter((p) => yearOf(p) === activeYear);
+  const openedCount = allSittings.filter((p) => viewedSet.has(p.id)).length;
 
   return (
     <>
@@ -255,9 +275,43 @@ export default function PaperScreen() {
               {others.data ? (
                 <Text style={type.footnote}>
                   {others.data.length} {others.data.length === 1 ? "paper" : "papers"} for {paper.courseCode}
+                  {openedCount ? ` · ${openedCount} opened` : ""}
                 </Text>
               ) : null}
             </View>
+            {kindCounts.length > 1 ? (
+              <View style={styles.segmented}>
+                <SegmentedControl
+                  accessibilityLabel="Paper type"
+                  value={kind}
+                  onChange={setKind}
+                  options={[
+                    { value: "all" as const, label: `All ${allSittings.length}` },
+                    ...kindCounts.map(({ k, n }) => ({
+                      value: k,
+                      label: `${k === "cat" ? "CATs" : k === "exam" ? "Exams" : "Other"} ${n}`,
+                    })),
+                  ]}
+                />
+              </View>
+            ) : null}
+            {years.length > 1 ? (
+              <View style={{ marginBottom: 10 }}>
+                <ChipRow label="Year">
+                  <Chip label="All years" selected={activeYear === null} onPress={() => setYear(null)} />
+                  {years.map((y) => (
+                    <Chip
+                      key={y}
+                      label={y === "undated" ? "Undated" : String(y)}
+                      count={ofKind.filter((p) => yearOf(p) === y).length}
+                      selected={activeYear === y}
+                      dot={yearOf(paper) === y}
+                      onPress={() => setYear(activeYear === y ? null : y)}
+                    />
+                  ))}
+                </ChipRow>
+              </View>
+            ) : null}
             <FadingScrollBox maxHeight={SITTINGS_BOX_HEIGHT}>
               {sittings.map((p, i) => (
                 <PaperRow
@@ -268,6 +322,7 @@ export default function PaperScreen() {
                   first={i === 0}
                   last={i === sittings.length - 1}
                   current={p.id === paper.id}
+                  viewed={viewedSet.has(p.id)}
                   busy={opening === p.id && p.id !== paper.id}
                   onOpenFromMenu={() =>
                     p.id === paper.id ? void open(p) : router.replace(`/papers/${p.id}` as Href)
@@ -320,5 +375,6 @@ const makeStyles = (colors: Colors, type: TextStyles) => StyleSheet.create({
   tinted: { backgroundColor: colors.tintSoft },
   actionText: { fontSize: 17, fontWeight: "600" },
   sectionTitle: { paddingHorizontal: grouped.inset + 4, paddingTop: 28, paddingBottom: 10, gap: 2 },
+  segmented: { marginHorizontal: grouped.inset, marginBottom: 10 },
   message: { alignItems: "center", paddingHorizontal: 40, paddingTop: 80 },
 });

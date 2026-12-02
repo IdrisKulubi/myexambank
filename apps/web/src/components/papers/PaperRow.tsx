@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import type { Paper } from "@/lib/api-client";
 
 export function KindBadge({ kind }: { kind: Paper["kind"] }) {
@@ -27,9 +27,12 @@ export function paperSitting(paper: Paper): string | null {
 export default function PaperRow({
   paper,
   highlight,
+  viewed,
 }: {
   paper: Paper;
   highlight?: boolean;
+  /** Opened before in this browser. */
+  viewed?: boolean;
 }) {
   const sitting = paperSitting(paper);
   return (
@@ -52,6 +55,12 @@ export default function PaperRow({
           <div className="mt-0.5 flex items-center gap-2 text-sm text-gray-500">
             {sitting && <span>{sitting}</span>}
             <KindBadge kind={paper.kind} />
+            {viewed && (
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-green-600">
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                Opened
+              </span>
+            )}
           </div>
         </div>
         <ChevronRight

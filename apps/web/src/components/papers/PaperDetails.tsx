@@ -15,15 +15,63 @@ import {
 } from "@/lib/api-client";
 import PaperRow, { KindBadge, paperSitting } from "./PaperRow";
 import LogoLoader from "@/components/common/LogoLoader";
+import { markViewed, useViewedIds } from "@/lib/viewed";
 
 type Load<T> =
   | { status: "loading" }
   | { status: "error"; message: string; notFound?: boolean }
   | { status: "ready"; data: T };
 
+type KindFilter = "all" | Paper["kind"];
+type YearKey = number | "undated";
+const KIND_LABEL: Record<Paper["kind"], string> = { exam: "Exams", cat: "CATs", other: "Other" };
+
+function TimelineChip({
+  selected,
+  onClick,
+  children,
+  current,
+}: {
+  selected: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+  /** Marks the year of the paper being viewed. */
+  current?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`relative inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3.5 py-1.5 font-montserrat text-sm font-medium tabular-nums transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.96] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+        selected
+          ? "border-primary bg-primary text-white"
+          : "border-[#EAECF0] bg-white text-gray-700 hover:border-primary/40"
+      }`}
+    >
+      {children}
+      {current && !selected && (
+        <span className="absolute -top-0.5 right-1 h-2 w-2 rounded-full bg-primary" aria-label="This paper's year" />
+      )}
+    </button>
+  );
+}
+
+const yearKey = (p: Paper): YearKey => p.year ?? "undated";
+const byYearDesc = (a: YearKey, b: YearKey) =>
+  a === "undated" ? 1 : b === "undated" ? -1 : b - a;
+
+/**
+ * Every sitting of the course as a timeline: switch Exams/CATs, tap a year to
+ * narrow to it, papers grouped under their year, and the ones you've opened
+ * in this browser marked.
+ */
 function SittingsList({ paper }: { paper: Paper }) {
   const code = paper.courseCode;
   const [state, setState] = useState<Load<Paper[]>>({ status: "loading" });
+  const [kind, setKind] = useState<KindFilter>("all");
+  const [year, setYear] = useState<YearKey | null>(null);
+  const viewed = useViewedIds();
 
   useEffect(() => {
     if (!code) return;
@@ -47,11 +95,84 @@ function SittingsList({ paper }: { paper: Paper }) {
 
   if (!code) return null;
 
+  const all = state.status === "ready" ? state.data : [];
+  const kindCounts = (["exam", "cat", "other"] as const)
+    .map((k) => ({ k, n: all.filter((p) => p.kind === k).length }))
+    .filter((x) => x.n > 0);
+  const ofKind = kind === "all" ? all : all.filter((p) => p.kind === kind);
+  const years = [...new Set(ofKind.map(yearKey))].sort(byYearDesc);
+  const activeYear = year !== null && years.includes(year) ? year : null;
+  const groups = years
+    .filter((y) => activeYear === null || y === activeYear)
+    .map((y) => ({ y, papers: ofKind.filter((p) => yearKey(p) === y) }));
+  const viewedSet = new Set(viewed);
+  const opened = all.filter((p) => viewedSet.has(p.id)).length;
+
   return (
     <section className="mt-10">
-      <h2 className="mb-3 font-montserrat text-lg font-semibold text-gray-900">
-        All sittings of {code}
-      </h2>
+      <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <h2 className="font-montserrat text-lg font-semibold text-gray-900">
+          All sittings of {code}
+        </h2>
+        {all.length > 0 && (
+          <p className="text-sm text-gray-500">
+            {all.length} {all.length === 1 ? "paper" : "papers"}
+            {opened > 0 && ` · ${opened} opened`}
+          </p>
+        )}
+      </div>
+
+      {all.length > 1 && (kindCounts.length > 1 || years.length > 1) && (
+        <div className="mb-4 space-y-2.5">
+          {kindCounts.length > 1 && (
+            <div
+              className="inline-flex rounded-full border border-[#EAECF0] bg-white p-1"
+              role="group"
+              aria-label="Paper type"
+            >
+              {[{ k: "all" as const, n: all.length }, ...kindCounts].map(({ k, n }) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kind === k}
+                  onClick={() => setKind(k)}
+                  className={`rounded-full px-3.5 py-1 font-montserrat text-sm font-medium transition-colors duration-150 ${
+                    kind === k ? "bg-primary text-white" : "text-gray-600 hover:text-gray-900"
+                  }`}
+                >
+                  {k === "all" ? "All" : KIND_LABEL[k]}{" "}
+                  <span className={kind === k ? "text-white/80" : "text-gray-400"}>{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {years.length > 1 && (
+            <div
+              role="group"
+              aria-label="Year"
+              className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1 [mask-image:linear-gradient(90deg,transparent,#000_8px,#000_calc(100%-24px),transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              <TimelineChip selected={activeYear === null} onClick={() => setYear(null)}>
+                All years
+              </TimelineChip>
+              {years.map((y) => (
+                <TimelineChip
+                  key={y}
+                  selected={activeYear === y}
+                  onClick={() => setYear(activeYear === y ? null : y)}
+                  current={yearKey(paper) === y}
+                >
+                  {y === "undated" ? "Undated" : y}
+                  <span className={activeYear === y ? "text-xs text-white/80" : "text-xs text-gray-400"}>
+                    {ofKind.filter((p) => yearKey(p) === y).length}
+                  </span>
+                </TimelineChip>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border border-[#EAECF0] bg-white shadow-sm">
         {state.status === "loading" ? (
           <div className="flex justify-center px-6 py-8">
@@ -59,16 +180,31 @@ function SittingsList({ paper }: { paper: Paper }) {
           </div>
         ) : state.status === "error" ? (
           <p className="px-6 py-8 text-center text-gray-500">{state.message}</p>
-        ) : state.data.length === 0 ? (
-          <p className="px-6 py-8 text-center text-gray-500">
-            No other sittings found.
-          </p>
+        ) : all.length === 0 ? (
+          <p className="px-6 py-8 text-center text-gray-500">No other sittings found.</p>
         ) : (
-          <ul className="divide-y divide-[#EAECF0]">
-            {state.data.map((p) => (
-              <PaperRow key={p.id} paper={p} highlight={p.id === paper.id} />
-            ))}
-          </ul>
+          groups.map((g, i) => (
+            <div key={g.y} className={i > 0 ? "border-t border-[#EAECF0]" : undefined}>
+              <div className="flex items-center gap-3 border-b border-[#EAECF0] bg-[#F5F7FA] px-4 py-2 sm:px-6">
+                <span className="font-montserrat text-sm font-semibold text-gray-900">
+                  {g.y === "undated" ? "Undated" : g.y}
+                </span>
+                <span className="text-xs text-gray-500">
+                  {g.papers.length} {g.papers.length === 1 ? "paper" : "papers"}
+                </span>
+              </div>
+              <ul className="divide-y divide-[#EAECF0]">
+                {g.papers.map((p) => (
+                  <PaperRow
+                    key={p.id}
+                    paper={p}
+                    highlight={p.id === paper.id}
+                    viewed={viewedSet.has(p.id)}
+                  />
+                ))}
+              </ul>
+            </div>
+          ))
         )}
       </div>
     </section>
@@ -121,6 +257,7 @@ export default function PaperDetails({ id }: { id: string }) {
     const tab = window.open("about:blank", "_blank");
     try {
       const { url } = await getDownloadUrl(id);
+      markViewed(id);
       if (tab) {
         tab.opener = null;
         tab.location.href = url;

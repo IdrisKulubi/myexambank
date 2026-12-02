@@ -23,6 +23,7 @@ import { useSavedPapers } from "../lib/saved";
 import { authClient, signOut } from "../lib/auth-client";
 import { clearQueryCache } from "../lib/offline-cache";
 import { clearOfflinePapers } from "../lib/download";
+import { clearViewed } from "../lib/viewed";
 import { deleteAccount, getMe, NetworkError } from "../lib/api";
 import { PRIVACY_URL, SUPPORT_EMAIL, TERMS_URL } from "../lib/links";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
@@ -207,6 +208,7 @@ export default function MeScreen() {
       queryClient.clear();
       clearQueryCache(); // don't leave one student's cached data for the next
       clearOfflinePapers();
+      clearViewed();
     }
   }
 

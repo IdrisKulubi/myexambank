@@ -9,13 +9,14 @@ import {
   View,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { type Href, Stack, useRouter } from "expo-router";
 import { authClient } from "../lib/auth-client";
-import { listPapers, searchPapers } from "../lib/api";
+import { listPapers, searchWithFacets, type PaperFilters } from "../lib/api";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
+import FilterBar from "../components/FilterBar";
 import LogoLoader from "../components/LogoLoader";
 import OfflineBanner from "../components/OfflineBanner";
 import SavedPapersSheet from "../components/SavedPapersSheet";
@@ -111,6 +112,21 @@ function UploadButton({ onPress }: { onPress: () => void }) {
   );
 }
 
+const KIND_TITLE = { exam: "Exams", cat: "CATs", other: "Other papers" } as const;
+
+/** "BBT · CATs · 2024" for the active filters. */
+function describeFilters(f: PaperFilters) {
+  return [f.prefix, f.kind ? KIND_TITLE[f.kind] : null, f.year ? String(f.year) : null].filter(Boolean).join(" · ");
+}
+
+function matchesFilters(p: Paper, f: PaperFilters) {
+  return (
+    (!f.kind || p.kind === f.kind) &&
+    (f.year === undefined || p.year === f.year) &&
+    (!f.prefix || p.coursePrefix === f.prefix)
+  );
+}
+
 function SectionTitle({ title, detail }: { title: string; detail?: string }) {
   const { type } = useTheme();
   const styles = useThemedStyles(makeStyles);
@@ -176,12 +192,19 @@ export default function PapersHomeScreen() {
   const [search, setSearch] = useState("");
   const [showSaved, setShowSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [filters, setFilters] = useState<PaperFilters>({});
   const query = useDebounced(search.trim());
+  const online = useIsOnline();
+  const filtering = Boolean(filters.kind || filters.year !== undefined || filters.prefix);
+  const searching = !!query || filtering;
 
+  // One request gives the results and the chip counts. With no query or filter it
+  // only fetches the counts (limit 1); the "Latest papers" list below pages itself.
   const results = useQuery({
-    queryKey: ["papers", "search", query],
-    queryFn: () => searchPapers({ q: query }),
-    enabled: !!query,
+    queryKey: ["papers", "search", query, filters.kind ?? null, filters.year ?? null, filters.prefix ?? null],
+    queryFn: () => searchWithFacets({ q: query || undefined, ...filters, limit: searching ? 50 : 1 }),
+    placeholderData: keepPreviousData, // chips and list stay put while the next answer loads
+    enabled: online || searching,
   });
   const recent = useInfiniteQuery({
     queryKey: ["papers", "recent"],
@@ -191,20 +214,22 @@ export default function PapersHomeScreen() {
   });
 
   const recentPapers = useMemo(() => recent.data?.pages.flatMap((p) => p.papers) ?? [], [recent.data]);
-  const searching = !!query;
-  const online = useIsOnline();
   const active = searching ? results : recent;
 
   // Offline search: filter the papers saved on this phone instead of showing an error.
-  const offlineSearch = searching && !online && !results.data;
+  const offlineSearch = searching && !online && (!results.data || results.isPlaceholderData);
   const localMatches = useMemo(() => {
     if (!offlineSearch) return [];
     const q = query.toLowerCase();
-    return recentPapers.filter((p) =>
-      [p.courseCode, p.courseName, p.sitting].some((v) => v?.toLowerCase().includes(q)),
+    return recentPapers.filter(
+      (p) =>
+        matchesFilters(p, filters) &&
+        (!q || [p.courseCode, p.courseName, p.sitting].some((v) => v?.toLowerCase().includes(q))),
     );
-  }, [offlineSearch, query, recentPapers]);
-  const data: Paper[] = searching ? (offlineSearch ? localMatches : (results.data ?? [])) : recentPapers;
+  }, [offlineSearch, query, filters, recentPapers]);
+  const found = results.data?.papers;
+  const data: Paper[] = searching ? (offlineSearch ? localMatches : (found ?? [])) : recentPapers;
+  const filterLabel = describeFilters(filters);
 
   const banner = (
     <OfflineBanner
@@ -218,10 +243,13 @@ export default function PapersHomeScreen() {
     />
   );
 
+  const resultDetail = found
+    ? `${found.length}${found.length === 50 ? "+" : ""} papers${query ? ` for “${query}”` : ""}${filterLabel ? ` · ${filterLabel}` : ""}`
+    : undefined;
   const header = searching ? (
     <SectionTitle
-      title="Results"
-      detail={offlineSearch ? `${localMatches.length} saved on this phone` : results.data ? `${results.data.length}${results.data.length === 50 ? "+" : ""} papers for “${query}”` : undefined}
+      title={query ? "Results" : filterLabel}
+      detail={offlineSearch ? `${localMatches.length} saved on this phone` : resultDetail}
     />
   ) : (
     <SectionTitle
@@ -261,8 +289,13 @@ export default function PapersHomeScreen() {
     empty = (
       <Message
         icon="search"
-        title={`No results for “${query}”`}
-        body="Try the course code, like BCM 2206, or part of the course name."
+        title={query ? `No results for “${query}”` : "No papers match these filters"}
+        body={
+          filtering
+            ? "Try removing a filter."
+            : "Try the course code, like BCM 2206, or part of the course name."
+        }
+        action={filtering ? { label: "Clear filters", onPress: () => setFilters({}) } : undefined}
       />
     );
 
@@ -303,6 +336,14 @@ export default function PapersHomeScreen() {
         ListHeaderComponent={
           <>
             {banner}
+            {online ? (
+              <FilterBar
+                facets={results.data?.facets}
+                unavailable={!results.isFetching && !results.data?.facets}
+                filters={filters}
+                onChange={setFilters}
+              />
+            ) : null}
             {header}
           </>
         }
@@ -320,7 +361,13 @@ export default function PapersHomeScreen() {
         }}
         refreshControl={
           searching ? undefined : (
-            <RefreshControl refreshing={recent.isRefetching} onRefresh={() => void recent.refetch()} />
+            <RefreshControl
+              refreshing={recent.isRefetching}
+              onRefresh={() => {
+                void recent.refetch();
+                void results.refetch(); // filter counts too
+              }}
+            />
           )
         }
         contentInsetAdjustmentBehavior="automatic"

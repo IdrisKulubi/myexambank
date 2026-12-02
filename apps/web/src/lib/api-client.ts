@@ -83,14 +83,30 @@ export function listPapers(params?: {
   return apiFetch(withQuery("/api/papers", params));
 }
 
-export function searchPapers(params: {
-  q: string;
+export type FacetCount<T> = { value: T; count: number };
+export type SearchFacets = {
+  kind: FacetCount<Paper["kind"]>[];
+  year: FacetCount<number>[];
+  prefix: FacetCount<string>[];
+};
+
+export type PaperFilters = {
   prefix?: string;
   year?: number;
   kind?: Paper["kind"];
-  limit?: number;
-}): Promise<{ papers: Paper[] }> {
+};
+
+export function searchPapers(
+  params: PaperFilters & { q?: string; limit?: number },
+): Promise<{ papers: Paper[] }> {
   return apiFetch(withQuery("/api/papers/search", params));
+}
+
+/** Search (q optional) plus counts per type, year and programme for the filter chips. */
+export function searchPapersWithFacets(
+  params: PaperFilters & { q?: string; limit?: number },
+): Promise<{ papers: Paper[]; facets: SearchFacets }> {
+  return apiFetch(withQuery("/api/papers/search", { ...params, facets: 1 }));
 }
 
 export function getPapersByCourse(code: string): Promise<{ papers: Paper[] }> {

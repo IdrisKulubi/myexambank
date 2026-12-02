@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import AppBanner from "@/components/app/AppBanner";
-import PapersBrowser from "@/components/papers/PapersBrowser";
+import PapersBrowser, { type BrowserInitial } from "@/components/papers/PapersBrowser";
 
 export const metadata: Metadata = {
   title: "Strathmore past papers — MyExamHub",
@@ -10,7 +10,27 @@ export const metadata: Metadata = {
     "Search every Strathmore past exam and CAT by course code or name. Free to browse; sign in to open the PDF.",
 };
 
-export default function PapersPage() {
+type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Reads ?q=&kind=&year=&prefix= so shared or reloaded filter links open as they were. */
+function initialFrom(sp: SearchParams): BrowserInitial {
+  const one = (k: string) => {
+    const v = sp[k];
+    return typeof v === "string" ? v.trim() : undefined;
+  };
+  const kind = one("kind");
+  const year = Number(one("year"));
+  const prefix = one("prefix");
+  return {
+    q: one("q") || undefined,
+    kind: kind === "exam" || kind === "cat" || kind === "other" ? kind : undefined,
+    year: Number.isInteger(year) && year > 1900 && year < 2100 ? year : undefined,
+    prefix: prefix && /^[A-Za-z]{1,10}$/.test(prefix) ? prefix.toUpperCase() : undefined,
+  };
+}
+
+export default async function PapersPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  const initial = initialFrom(await searchParams);
   return (
     <main className="min-h-screen bg-[#F5F7FA]">
       <Header />
@@ -20,13 +40,13 @@ export default function PapersPage() {
           Past papers
         </h1>
         <p className="mt-2 font-montserrat text-gray-600">
-          Search past exams and CATs by course code or name.{" "}
+          Search by course code or name, or narrow it down by type, year and programme.{" "}
           <Link href="/upload" className="font-semibold text-primary hover:underline">
             Have one that isn&apos;t here? Upload it
           </Link>
         </p>
         <div className="mt-6">
-          <PapersBrowser />
+          <PapersBrowser initial={initial} />
         </div>
       </div>
     </main>

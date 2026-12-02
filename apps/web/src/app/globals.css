@@ -313,6 +313,10 @@ html.dark textarea,
 html.dark select {
   color-scheme: dark;
 }
+/* the current paper's row in a course's sittings */
+html.dark .bg-\[\#F0F7FD\] {
+  background-color: rgba(13, 135, 225, 0.16);
+}
 /* legal and support pages: their headings are coloured via [&_h2] variants */
 html.dark .legal-body h2,
 html.dark .legal-body h3 {

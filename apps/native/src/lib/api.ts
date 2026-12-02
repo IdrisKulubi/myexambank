@@ -90,27 +90,39 @@ export async function apiFetch<T>(path: string, init: ApiInit = {}): Promise<T> 
   const token = await getSessionToken();
   if (token) finalHeaders.Authorization = `Bearer ${token}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  let res: Response;
-  try {
-    res = await fetch(`${API_URL}${path}`, {
-      ...rest,
-      headers: finalHeaders,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: rest.signal ?? controller.signal,
-    });
-  } catch (e) {
-    setOnline(false);
-    throw new NetworkError(
-      (e as Error)?.name === "AbortError"
-        ? "Request timed out"
-        : e instanceof Error
-          ? e.message
-          : "Network request failed",
-    );
-  } finally {
-    clearTimeout(timer);
+  // Only reads are retried automatically; a repeated POST/PUT/DELETE could double-apply.
+  const method = (rest.method ?? "GET").toUpperCase();
+  const maxRetries = method === "GET" ? 2 : 0;
+
+  let res: Response | undefined;
+  for (let attempt = 0; ; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      res = await fetch(`${API_URL}${path}`, {
+        ...rest,
+        headers: finalHeaders,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: rest.signal ?? controller.signal,
+      });
+      break;
+    } catch (e) {
+      const userAborted = !!rest.signal?.aborted;
+      if (attempt < maxRetries && !userAborted) {
+        await new Promise((resolve) => setTimeout(resolve, 600 * (attempt + 1)));
+        continue;
+      }
+      setOnline(false);
+      throw new NetworkError(
+        (e as Error)?.name === "AbortError"
+          ? "Request timed out"
+          : e instanceof Error
+            ? e.message
+            : "Network request failed",
+      );
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   setOnline(true); // any HTTP response means the network works

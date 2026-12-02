@@ -23,6 +23,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { API_URL, authClient, signIn } from "../lib/auth-client";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
+import { isNetworkFailure, NETWORK_BLOCKED_MESSAGE, withNetworkRetry } from "../lib/network-errors";
 import LiveSearchDemo from "../components/LiveSearchDemo";
 
 /*
@@ -50,6 +51,7 @@ function isAppleCancel(e: unknown) {
 }
 
 function errorMessage(e: unknown, fallback: string) {
+  if (isNetworkFailure(e)) return NETWORK_BLOCKED_MESSAGE;
   if (e && typeof e === "object" && "message" in e && typeof e.message === "string" && e.message) {
     return e.message;
   }
@@ -151,7 +153,9 @@ export default function SignInScreen() {
   }
 
   function onGoogle() {
-    return run("google", () => signIn.social({ provider: "google", callbackURL: "/" }));
+    return run("google", () =>
+      withNetworkRetry(() => signIn.social({ provider: "google", callbackURL: "/" })),
+    );
   }
 
   function onReviewer() {
@@ -165,7 +169,9 @@ export default function SignInScreen() {
   function onApple() {
     // Android (or iOS without native support): Apple's web sign-in in a browser.
     if (!nativeApple) {
-      return run("apple", () => signIn.social({ provider: "apple", callbackURL: "/" }));
+      return run("apple", () =>
+        withNetworkRetry(() => signIn.social({ provider: "apple", callbackURL: "/" })),
+      );
     }
     // iOS: native sheet → identity token → verified by our backend.
     return run("apple", async () => {
@@ -180,18 +186,21 @@ export default function SignInScreen() {
       }
       // Apple only shares the name/email on the very first sign-in, so pass them on.
       const { givenName, familyName } = credential.fullName ?? {};
-      return signIn.social({
-        provider: "apple",
-        idToken: {
-          token: credential.identityToken,
-          user: {
-            ...(givenName || familyName
-              ? { name: { firstName: givenName ?? undefined, lastName: familyName ?? undefined } }
-              : {}),
-            ...(credential.email ? { email: credential.email } : {}),
+      const token = credential.identityToken;
+      return withNetworkRetry(() =>
+        signIn.social({
+          provider: "apple",
+          idToken: {
+            token,
+            user: {
+              ...(givenName || familyName
+                ? { name: { firstName: givenName ?? undefined, lastName: familyName ?? undefined } }
+                : {}),
+              ...(credential.email ? { email: credential.email } : {}),
+            },
           },
-        },
-      });
+        }),
+      );
     });
   }
 

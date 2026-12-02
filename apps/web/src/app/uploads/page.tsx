@@ -5,8 +5,8 @@ import Header from "@/components/Header";
 import MyUploads from "@/components/upload/MyUploads";
 
 export const metadata: Metadata = {
-  title: "My uploads — MyExamHub",
-  robots: { index: false },
+  title: "My uploads",
+  robots: { index: false, follow: false },
 };
 
 export default function MyUploadsPage() {

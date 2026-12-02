@@ -6,6 +6,12 @@
       "url": "http://localhost:3000"
     },
     {
+      "name": "web-dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--filter", "web-app", "dev"],
+      "port": 3000
+    },
+    {
       "name": "screenshots",
       "runtimeExecutable": "bun",
       "runtimeArgs": [

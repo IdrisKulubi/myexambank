@@ -8,9 +8,9 @@ const Hero = () => {
       <div className="container py-16 sm:py-36 px-6 sm:px-0">
         <div className="flex flex-wrap justify-between items-center">
           <div className="">
-            <h2 className="font-montserrat pb-7 sm:pb-[26px] text-black text-[44px] sm:text-[75px] not-italic font-medium leading-[111.3%] tracking-[-1.1px] sm:tracking-[-1.875px]">
+            <h1 className="font-montserrat pb-7 sm:pb-[26px] text-black text-[44px] sm:text-[75px] not-italic font-medium leading-[111.3%] tracking-[-1.1px] sm:tracking-[-1.875px]">
               Every Strathmore <br /> past paper, searchable
-            </h2>
+            </h1>
             <p className="font-montserrat sm:pb-16 max-w-[680px] text-black text-xl sm:text-3xl not-italic font-normal leading-[103.3%] tracking-[-0.5px] sm:tracking-[-0.75px] pb-11">
               Search past exams and CATs by course code or name, then open the
               PDF instantly. No more hunting through group chats or the School ExamBank🥴

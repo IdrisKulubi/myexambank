@@ -7,7 +7,11 @@ import { isReviewerLoginEnabled } from "@/lib/settings";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Sign in — MyExamHub",
+  title: "Sign in",
+  description: "Sign in to MyExamHub with Google or Apple to open Strathmore past papers.",
+  alternates: { canonical: "/sign-in" },
+  // ?redirect= variants would otherwise each be crawled as a separate thin page.
+  robots: { index: false, follow: true },
 };
 
 export default async function SignInPage({

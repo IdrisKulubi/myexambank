@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Terms of Use — MyExamHub" };
+export const metadata: Metadata = pageMetadata({
+  title: "Terms of Use",
+  description: "The terms for using the MyExamHub app and website, uploading papers and reporting content.",
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

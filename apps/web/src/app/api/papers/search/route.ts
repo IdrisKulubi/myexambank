@@ -1,9 +1,9 @@
 import { and, asc, count, desc, eq, isNotNull, or, sql, type SQL } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { papers } from "@/db/schema";
+import { cached } from "@/lib/cache";
 import { db } from "@/lib/db";
-import { badRequest } from "@/lib/http";
+import { badRequest, cachedJson } from "@/lib/http";
 import { isPublished, normalizeCourseCode, paperColumns, toPaper } from "@/lib/papers";
 
 export const dynamic = "force-dynamic";
@@ -63,8 +63,20 @@ export async function GET(req: Request) {
     facets: sp.get("facets") || undefined,
   });
   if (!parsed.success) return badRequest(parsed.error);
-  const { q, prefix, year, kind, limit, facets } = parsed.data;
+  const params = parsed.data;
+  const { q, prefix, year, kind, limit, facets } = params;
 
+  // Same query => same answer for everyone, so keep it briefly (Redis) and let
+  // the CDN keep it too. The no-filter facet counts are the hottest and slowest.
+  const unfiltered = !q && !prefix && year === undefined && !kind;
+  const key = `search:${JSON.stringify([q, prefix ?? null, year ?? null, kind ?? null, limit, facets ?? "0"])}`;
+  const body = await cached(key, unfiltered ? 300 : 60, () => runSearch(params));
+  return cachedJson(body, unfiltered ? 300 : 60);
+}
+
+type SearchParams = z.infer<typeof querySchema>;
+
+async function runSearch({ q, prefix, year, kind, limit, facets }: SearchParams) {
   let match: SQL | undefined;
   let score: SQL<number> | undefined;
   if (q) {
@@ -112,7 +124,7 @@ export async function GET(req: Request) {
 
   if (facets !== "1") {
     const rows = await rowsQuery;
-    return NextResponse.json({ papers: rows.map(toPaper) });
+    return { papers: rows.map(toPaper) };
   }
 
   // Each facet is counted with the *other* filters applied, so a chip shows how
@@ -150,5 +162,5 @@ export async function GET(req: Request) {
     prefix: prefixRows.map((r) => ({ value: r.value as string, count: Number(r.count) })),
   };
 
-  return NextResponse.json({ papers: rows.map(toPaper), facets: result });
+  return { papers: rows.map(toPaper), facets: result };
 }

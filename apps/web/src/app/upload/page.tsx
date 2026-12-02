@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Header from "@/components/Header";
 import UploadForm from "@/components/upload/UploadForm";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Upload a past paper — MyExamHub",
-  description: "Share a Strathmore past exam or CAT. Uploads are checked before they appear in search.",
-};
+export const metadata: Metadata = pageMetadata({
+  title: "Upload a Strathmore past paper",
+  description: "Share a Strathmore past exam or CAT with other students. Uploads are checked before they appear in search.",
+  path: "/upload",
+});
 
 export default function UploadPage() {
   return (

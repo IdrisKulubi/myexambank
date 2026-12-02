@@ -26,3 +26,16 @@ export function detectMobileOS(): MobileOS {
   if (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
   return null;
 }
+
+/** Numeric App Store id from IOS_APP_URL (".../id1234567890"), for the Safari Smart App Banner. */
+export const IOS_APP_ID = IOS_APP_URL?.match(/id(\d{6,})/)?.[1] ?? null;
+
+/** Android package id from ANDROID_APP_URL ("...?id=com.example.app"). */
+export const ANDROID_PACKAGE = (() => {
+  if (!ANDROID_APP_URL) return null;
+  try {
+    return new URL(ANDROID_APP_URL).searchParams.get("id");
+  } catch {
+    return null;
+  }
+})();

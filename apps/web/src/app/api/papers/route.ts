@@ -1,9 +1,9 @@
 import { and, asc, eq, gt, isNull, lt, or, sql, type SQL } from "drizzle-orm";
-import { NextResponse } from "next/server";
 import { z } from "zod";
 import { papers } from "@/db/schema";
+import { cached } from "@/lib/cache";
 import { db } from "@/lib/db";
-import { badRequest, isUuid } from "@/lib/http";
+import { badRequest, cachedJson, isUuid } from "@/lib/http";
 import { decodeCursor, encodeCursor, isPublished, paperColumns, toPaper } from "@/lib/papers";
 
 export const dynamic = "force-dynamic";
@@ -38,17 +38,21 @@ export async function GET(req: Request) {
           );
   }
 
-  const rows = await db
-    .select(paperColumns)
-    .from(papers)
-    .where(and(isPublished, where))
-    .orderBy(sql`${papers.year} desc nulls last`, asc(papers.id))
-    .limit(limit + 1);
+  const body = await cached(`list:${rawCursor ?? ""}:${limit}`, 60, async () => {
+    const rows = await db
+      .select(paperColumns)
+      .from(papers)
+      .where(and(isPublished, where))
+      .orderBy(sql`${papers.year} desc nulls last`, asc(papers.id))
+      .limit(limit + 1);
 
-  const page = rows.slice(0, limit);
-  const last = page[page.length - 1];
-  const nextCursor =
-    rows.length > limit && last ? encodeCursor({ y: last.year, id: last.id }) : null;
+    const page = rows.slice(0, limit);
+    const last = page[page.length - 1];
+    const nextCursor =
+      rows.length > limit && last ? encodeCursor({ y: last.year, id: last.id }) : null;
 
-  return NextResponse.json({ papers: page.map(toPaper), nextCursor });
+    return { papers: page.map(toPaper), nextCursor };
+  });
+
+  return cachedJson(body, 60);
 }

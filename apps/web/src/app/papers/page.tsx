@@ -3,12 +3,15 @@ import Link from "next/link";
 import Header from "@/components/Header";
 import AppBanner from "@/components/app/AppBanner";
 import PapersBrowser, { type BrowserInitial } from "@/components/papers/PapersBrowser";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Strathmore past papers — MyExamHub",
+// Filtered views (?q=, ?year=…) all point their canonical at /papers.
+export const metadata: Metadata = pageMetadata({
+  title: "Strathmore past papers: exams and CATs by course",
   description:
-    "Search every Strathmore past exam and CAT by course code or name. Free to browse; sign in to open the PDF.",
-};
+    "Search every Strathmore University past exam and CAT by course code or name, then pick a year. Free to browse; sign in to open the PDF.",
+  path: "/papers",
+});
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -37,7 +40,7 @@ export default async function PapersPage({ searchParams }: { searchParams: Promi
       <AppBanner />
       <div className="container max-w-4xl px-4 py-8 sm:py-12">
         <h1 className="font-montserrat text-3xl font-semibold tracking-tight text-black sm:text-4xl">
-          Past papers
+          Strathmore past papers
         </h1>
         <p className="mt-2 font-montserrat text-gray-600">
           Search by course code or name, or pick a subject and year.{" "}

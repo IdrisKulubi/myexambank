@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Privacy Policy — MyExamHub" };
+export const metadata: Metadata = pageMetadata({
+  title: "Privacy Policy",
+  description: "What the MyExamHub app and website collect, why, and how to delete your account and data.",
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

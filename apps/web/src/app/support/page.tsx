@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import LegalPage from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/site";
+import { pageMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Support — MyExamHub",
+export const metadata: Metadata = pageMetadata({
+  title: "Support and FAQ",
   description: "Get help with MyExamHub: contact support, report a problem, and answers to common questions.",
-};
+  path: "/support",
+});
 
 /** Public support page. Used as the App Store / Google Play support URL. */
 export default function SupportPage() {

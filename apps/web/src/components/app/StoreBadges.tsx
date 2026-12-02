@@ -48,9 +48,7 @@ function PlayComingSoon({ big }: { big: boolean }) {
         <span
           className={`inline-flex items-center gap-1.5 font-semibold uppercase tracking-wide text-[#188038] ${big ? "text-xs" : "text-[10px]"}`}
         >
-          <span className="relative flex h-1.5 w-1.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#34A853] opacity-75" />
-          </span>
+         
           Coming soon to
         </span>
         <span className={`mt-1 font-semibold tracking-tight ${big ? "text-2xl" : "text-lg"}`}>Google Play</span>

@@ -73,6 +73,18 @@ export async function getObjectBytes(key: string): Promise<Uint8Array> {
   return res.Body.transformToByteArray();
 }
 
+/** Streams an object's body, for proxying it without exposing a URL. */
+export async function getObjectStream(
+  key: string,
+): Promise<{ body: ReadableStream; size: number | null }> {
+  const res = await getR2Client().send(new GetObjectCommand({ Bucket: bucket(), Key: key }));
+  if (!res.Body) throw new Error(`Empty object: ${key}`);
+  return {
+    body: res.Body.transformToWebStream(),
+    size: res.ContentLength != null ? Number(res.ContentLength) : null,
+  };
+}
+
 export async function putObject(key: string, body: Uint8Array, contentType: string): Promise<void> {
   await getR2Client().send(
     new PutObjectCommand({ Bucket: bucket(), Key: key, Body: body, ContentType: contentType }),

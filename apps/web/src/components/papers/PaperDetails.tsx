@@ -1,19 +1,19 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Bookmark, Download, ExternalLink, FileText, LogIn } from "lucide-react";
+import { ArrowLeft, BookOpen, Bookmark, Download, FileText, LogIn } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
 import GetAppDialog, { type GetAppIntent } from "@/components/app/GetAppDialog";
 import {
   ApiError,
   formatBytes,
-  getDownloadUrl,
   getPaper,
   getPapersByCourse,
   type Paper,
 } from "@/lib/api-client";
 import PaperRow, { KindBadge, paperSitting } from "./PaperRow";
+import PdfViewer from "./PdfViewer";
 import LogoLoader from "@/components/common/LogoLoader";
 import { markViewed, useViewedIds } from "@/lib/viewed";
 
@@ -219,8 +219,6 @@ export default function PaperDetails({ id }: { id: string }) {
   // Derived: a different id than the one loaded means we are loading again.
   const state: Load<Paper> =
     loaded.id === id ? loaded.state : { status: "loading" };
-  const [opening, setOpening] = useState(false);
-  const [openError, setOpenError] = useState<string | null>(null);
   const [getApp, setGetApp] = useState<GetAppIntent | null>(null);
   const { data: session, isPending: sessionPending } = useSession();
   const signedOut = !sessionPending && !session;
@@ -249,28 +247,14 @@ export default function PaperDetails({ id }: { id: string }) {
     };
   }, [id]);
 
-  async function openPdf() {
-    setOpenError(null);
-    setOpening(true);
-    // Open the tab synchronously so popup blockers allow it, then point it at
-    // the signed URL once the API responds.
-    const tab = window.open("about:blank", "_blank");
-    try {
-      const { url } = await getDownloadUrl(id);
-      markViewed(id);
-      if (tab) {
-        tab.opener = null;
-        tab.location.href = url;
-      } else {
-        window.open(url, "_blank", "noopener");
-      }
-    } catch (err) {
-      tab?.close();
-      setOpenError(err instanceof Error ? err.message : "Could not open PDF");
-    } finally {
-      setOpening(false);
-    }
-  }
+  const [viewing, setViewing] = useState(false);
+  const closeViewer = useCallback(() => setViewing(false), []);
+  const onViewerOpened = useCallback(() => markViewed(id), [id]);
+  // Saving a copy is an app feature: swap the viewer for the get-the-app sheet.
+  const wantDownload = useCallback(() => {
+    setViewing(false);
+    setGetApp("download");
+  }, []);
 
   const back = (
     <Link
@@ -360,17 +344,17 @@ export default function PaperDetails({ id }: { id: string }) {
               className="button inline-flex items-center gap-2 px-6 py-3 font-montserrat text-base font-semibold text-white"
             >
               <LogIn className="h-5 w-5" aria-hidden="true" />
-              Sign in to open PDF
+              Sign in to open paper
             </Link>
           ) : (
             <button
               type="button"
-              onClick={openPdf}
-              disabled={opening || sessionPending}
+              onClick={() => setViewing(true)}
+              disabled={sessionPending}
               className="button inline-flex items-center gap-2 px-6 py-3 font-montserrat text-base font-semibold text-white disabled:opacity-60"
             >
-              <ExternalLink className="h-5 w-5" aria-hidden="true" />
-              {opening ? "Opening…" : "Open PDF"}
+              <BookOpen className="h-5 w-5" aria-hidden="true" />
+              Open paper
             </button>
           )}
           <button
@@ -395,14 +379,18 @@ export default function PaperDetails({ id }: { id: string }) {
             Free with your Google or Apple account. The same account works in the app.
           </p>
         )}
-        {openError && (
-          <p role="alert" className="mt-3 text-sm text-red-700">
-            {openError}
-          </p>
-        )}
       </article>
 
       <SittingsList paper={paper} />
+      {viewing && (
+        <PdfViewer
+          paperId={paper.id}
+          title={[paper.courseCode, paper.courseName, sitting].filter(Boolean).join(" · ")}
+          onClose={closeViewer}
+          onWantDownload={wantDownload}
+          onOpened={onViewerOpened}
+        />
+      )}
       <GetAppDialog intent={getApp} paperId={paper.id} onClose={() => setGetApp(null)} />
     </div>
   );

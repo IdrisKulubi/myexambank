@@ -125,6 +125,25 @@ export function getDownloadUrl(
   });
 }
 
+/** The paper's bytes, for the in-page viewer (no URL is exposed). */
+export async function getPaperBytes(id: string): Promise<ArrayBuffer> {
+  const res = await fetch(`/api/papers/${encodeURIComponent(id)}/view`, {
+    method: "POST",
+    credentials: "include",
+  });
+  if (!res.ok) {
+    let message = `Request failed (${res.status})`;
+    try {
+      const body = (await res.json()) as { error?: string };
+      if (body?.error) message = body.error;
+    } catch {
+      // non-JSON error body
+    }
+    throw new ApiError(res.status, message);
+  }
+  return res.arrayBuffer();
+}
+
 export function presignUpload(body: {
   fileName: string;
   contentType: string;

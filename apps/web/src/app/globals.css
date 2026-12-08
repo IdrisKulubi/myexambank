@@ -393,3 +393,10 @@ html.dark .legal-body h3 {
   color: var(--dk-text);
 }
 /* end dark theme */
+
+/* The in-page paper viewer is read-only: printing it prints nothing. */
+@media print {
+  html.pdf-viewer-open body {
+    display: none !important;
+  }
+}

@@ -34,7 +34,8 @@ export type AnchorRect = { x: number; y: number; width: number; height: number }
 
 const SPRING = { dampingRatio: 1, duration: 380 } as const;
 const OUT_MS = 240;
-const MENU_W = 300;
+const MENU_MAX_W = 420; // phones: edge to edge with equal margins; tablets: centred
+const MARGIN = 16;
 const GAP = 10;
 
 const ITEMS: {
@@ -47,7 +48,7 @@ const ITEMS: {
   {
     action: "upload",
     title: "Upload a Paper",
-    subtitle: "Share a PDF, Word file or photos",
+    subtitle: "PDF, Word file or photos",
     icon: "arrow-up",
     color: "#0D87E1",
   },
@@ -61,7 +62,7 @@ const ITEMS: {
   {
     action: "report",
     title: "Raise a Concern",
-    subtitle: "A wrong paper, a bug or anything else",
+    subtitle: "Wrong paper, bug or anything else",
     icon: "flag",
     color: "#FF3B30",
   },
@@ -116,8 +117,10 @@ function MenuOverlay({
     [onClose, p],
   );
 
-  const width = Math.min(MENU_W, screenW - 24);
-  const left = Math.max(12, Math.min(anchor.x - 6, screenW - width - 12));
+  const width = Math.min(MENU_MAX_W, screenW - MARGIN * 2);
+  const left = (screenW - width) / 2;
+  // Grow out of the "+" button even though the panel is centred.
+  const originX = Math.max(0, anchor.x + anchor.width / 2 - left);
   const top = anchor.y + anchor.height + GAP;
   const menuBg = isDark ? "#2C2C2E" : colors.cell;
 
@@ -173,7 +176,7 @@ function MenuOverlay({
 
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.menu, { top, left, width, transformOrigin: "left top" }, menuStyle]}
+        style={[styles.menu, { top, left, width, transformOrigin: `${originX}px 0px` }, menuStyle]}
       >
         <View style={[styles.clip, { backgroundColor: menuBg }]}>
           <Text style={[type.footnote, styles.header]} accessibilityRole="header">
@@ -247,7 +250,8 @@ function MenuRow({
               <Text style={type.body} numberOfLines={1}>
                 {item.title}
               </Text>
-              <Text style={[type.footnote, { marginTop: 1 }]} numberOfLines={1}>
+              {/* Wraps rather than truncates when the phone uses a larger text size. */}
+              <Text style={[type.footnote, { marginTop: 1 }]} numberOfLines={2}>
                 {item.subtitle}
               </Text>
             </View>

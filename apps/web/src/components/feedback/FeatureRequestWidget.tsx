@@ -7,6 +7,7 @@ import { useState, type FormEvent } from "react";
 import { submitFeatureRequest } from "@/lib/api-client";
 import { useSession } from "@/lib/auth-client";
 
+const PHONE_RE = /^\+?[0-9][0-9 ()-]{6,22}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
@@ -21,6 +22,7 @@ export default function FeatureRequestWidget() {
   const [experience, setExperience] = useState("");
   const [message, setMessage] = useState("");
   const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
@@ -46,6 +48,7 @@ export default function FeatureRequestWidget() {
     if (sending) return;
     if (!message.trim()) return setError("Tell us what you'd like to see.");
     if (!signedInEmail && !EMAIL_RE.test(email.trim())) return setError("Enter a valid email so we can follow up.");
+    if (phone.trim() && !PHONE_RE.test(phone.trim())) return setError("Check your phone number, or leave it blank.");
 
     setSending(true);
     setError(null);
@@ -54,6 +57,7 @@ export default function FeatureRequestWidget() {
         message: message.trim(),
         experience: experience.trim() || null,
         email: signedInEmail ? null : email.trim(),
+        phone: phone.trim() || null,
       });
       setSent(true);
     } catch (err) {
@@ -165,6 +169,28 @@ export default function FeatureRequestWidget() {
                     />
                   </>
                 )}
+
+                <label className="mt-4 block text-sm font-medium text-gray-800" htmlFor="fr-phone">
+                  Phone number <span className="font-normal text-gray-500">(optional)</span>
+                </label>
+                <input
+                  id="fr-phone"
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={phone}
+                  onChange={(e) => {
+                    setPhone(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  maxLength={24}
+                  placeholder="e.g. 0712 345 678"
+                  aria-describedby="fr-phone-hint"
+                  className="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-gray-900 focus:border-primary focus:ring-primary"
+                />
+                <p id="fr-phone-hint" className="mt-1 text-xs text-gray-500">
+                  Makes it easy for us to reach you if we need to clarify your request. We won&apos;t use it for anything else.
+                </p>
 
                 {error && (
                   <p role="alert" className="mt-3 text-sm text-red-700">

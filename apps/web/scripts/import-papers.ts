@@ -1,6 +1,6 @@
 /**
  * Imports data/papers.jsonl into the `papers` table (upsert on source_id).
- * Run: pnpm --filter web-app import:papers
+ * Run: pnpm --filter web-app import:papers [file.jsonl]
  * Idempotent: re-running updates existing rows in place.
  */
 import { createReadStream } from "node:fs";
@@ -15,7 +15,11 @@ import * as schema from "../src/db/schema";
 dotenv.config({ path: path.resolve(__dirname, "../.env.local") });
 
 const BATCH_SIZE = 500;
-const DATA_FILE = path.resolve(__dirname, "../../../data/papers.jsonl");
+// Optional first argument: another JSONL file, e.g. only the rows from a top-up sync,
+// so a partial import doesn't rewrite titles fixed by hand on existing rows.
+const DATA_FILE = process.argv[2]
+  ? path.resolve(process.cwd(), process.argv[2])
+  : path.resolve(__dirname, "../../../data/papers.jsonl");
 
 type Row = typeof schema.papers.$inferInsert;
 

@@ -35,6 +35,7 @@ export async function GET(req: Request) {
       id: r.id,
       email: r.email,
       name: r.name,
+      phone: r.phone,
       experience: r.experience,
       message: r.message,
       status: r.status,

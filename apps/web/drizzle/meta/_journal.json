@@ -50,6 +50,13 @@
       "when": 1796154072680,
       "tag": "0006_app_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796722721952,
+      "tag": "0007_sour_earthquake",
+      "breakpoints": true
     }
   ]
 }

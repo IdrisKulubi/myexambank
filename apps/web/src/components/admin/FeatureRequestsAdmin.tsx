@@ -20,6 +20,12 @@ const TABS: { value: FeatureRequestStatus | "all"; label: string }[] = [
 
 const SOURCE_LABEL = { web: "Web", ios: "iOS app", android: "Android app" } as const;
 
+/** wa.me wants the international number without "+": 0712… becomes 254712… (Kenya). */
+function whatsAppNumber(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.startsWith("0") ? `254${digits.slice(1)}` : digits;
+}
+
 const STATUS_PILL: Record<FeatureRequestStatus, string> = {
   new: "bg-blue-50 text-blue-800 ring-blue-200",
   planned: "bg-amber-50 text-amber-800 ring-amber-200",
@@ -123,6 +129,21 @@ export default function FeatureRequestsAdmin() {
                     {r.email}
                   </a>
                   {r.name && <span className="text-gray-600">{r.name}</span>}
+                  {r.phone && (
+                    <span className="inline-flex items-center gap-2">
+                      <a href={`tel:${r.phone}`} className="font-medium text-gray-900 hover:text-primary hover:underline">
+                        {r.phone}
+                      </a>
+                      <a
+                        href={`https://wa.me/${whatsAppNumber(r.phone)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-full bg-[#25D366]/10 px-2 py-0.5 text-xs font-semibold text-[#128C4A] hover:bg-[#25D366]/20"
+                      >
+                        WhatsApp
+                      </a>
+                    </span>
+                  )}
                   <span className="text-gray-400">
                     {SOURCE_LABEL[r.source]}
                     {r.appVersion ? ` ${r.appVersion}` : ""} · {new Date(r.createdAt).toLocaleString()}

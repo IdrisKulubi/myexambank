@@ -191,6 +191,8 @@ export function reportProblem(input: ProblemReportInput) {
 export type FeatureRequestInput = {
   message: string;
   experience?: string | null;
+  /** Optional, so the team can call or WhatsApp to clarify. */
+  phone?: string | null;
   source: "ios" | "android";
   appVersion?: string | null;
 };

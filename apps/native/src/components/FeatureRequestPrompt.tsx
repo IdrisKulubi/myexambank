@@ -15,40 +15,37 @@ import {
 import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { NetworkError, submitFeatureRequest } from "../lib/api";
-import { dueSlot, markSlotShown } from "../lib/feature-prompt";
+import { dueSlot, getSavedPhone, markSlotShown, PHONE_RE, savePhone } from "../lib/feature-prompt";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
 /*
- * "What should we add?" — appears as a page sheet twice a day (a morning and an
- * evening slot, see lib/feature-prompt.ts). Students describe their experience and
- * what they'd like to see; the server attaches their account email. Dismissing it
- * counts as seen for that slot, so it never nags more than twice a day.
+ * "What should we add?" — a page sheet where students describe their experience and
+ * what they'd like to see; the server attaches their account email.
+ *
+ * Two ways in: the Papers "+" menu (FeatureRequestSheet, any time), and a gentle
+ * once-a-day evening prompt (default export, see lib/feature-prompt.ts). Dismissing
+ * the prompt counts as seen for that evening, so it never nags more than once a day.
  */
 
 const SHOW_DELAY_MS = 6000; // let the app settle before interrupting
 const MAX = 2000;
 const ANDROID_TOP = Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
 
+// True while the sheet is open from the "+" menu, so the evening prompt never stacks on it.
+let sheetOpen = false;
+
 export default function FeatureRequestPrompt() {
-  const { colors, type } = useTheme();
-  const styles = useThemedStyles(makeStyles);
   const [visible, setVisible] = useState(false);
-  const [experience, setExperience] = useState("");
-  const [message, setMessage] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
   const visibleRef = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const messageRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   visibleRef.current = visible;
 
   const schedule = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      if (visibleRef.current) return;
+      if (visibleRef.current || sheetOpen) return;
       const slot = await dueSlot();
       if (!slot) return;
       await markSlotShown(slot);
@@ -68,10 +65,32 @@ export default function FeatureRequestPrompt() {
     };
   }, [schedule]);
 
+  return <FeatureRequestSheet visible={visible} onClose={() => setVisible(false)} />;
+}
+
+export function FeatureRequestSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+  const { colors, type } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const [experience, setExperience] = useState("");
+  const [message, setMessage] = useState("");
+  const [phone, setPhone] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const messageRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  useEffect(() => {
+    if (!visible) return;
+    sheetOpen = true;
+    return () => {
+      sheetOpen = false;
+    };
+  }, [visible]);
+
   const canSend = message.trim().length > 0 && !sending;
 
   function close() {
-    setVisible(false);
+    onClose();
     if (sent) {
       setSent(false);
       setExperience("");
@@ -80,17 +99,29 @@ export default function FeatureRequestPrompt() {
     setError(null);
   }
 
+  // Prefill the number used last time; it is only kept on this phone.
+  useEffect(() => {
+    if (visible) getSavedPhone().then((p) => p && setPhone((cur) => cur || p));
+  }, [visible]);
+
   async function send() {
     if (!canSend) return;
+    const phoneTrimmed = phone.trim();
+    if (phoneTrimmed && !PHONE_RE.test(phoneTrimmed)) {
+      setError("Check your phone number, or leave it blank.");
+      return;
+    }
     setSending(true);
     setError(null);
     try {
       await submitFeatureRequest({
         message: message.trim(),
         experience: experience.trim() || null,
+        phone: phoneTrimmed || null,
         source: Platform.OS === "ios" ? "ios" : "android",
         appVersion: Constants.expoConfig?.version ?? null,
       });
+      void savePhone(phoneTrimmed);
       setSent(true);
     } catch (e) {
       setError(
@@ -199,12 +230,35 @@ export default function FeatureRequestPrompt() {
                 accessibilityLabel="What to add"
               />
             </View>
+            <Text style={styles.sectionFooter}>Sent to the MyExamHub team with your account email.</Text>
+
+            <Text style={styles.sectionHeader}>Phone number</Text>
+            <View style={[styles.row, styles.first, styles.last]}>
+              <TextInput
+                value={phone}
+                onChangeText={(t) => {
+                  setPhone(t);
+                  if (error) setError(null);
+                }}
+                placeholder="e.g. 0712 345 678"
+                placeholderTextColor={colors.tertiaryLabel}
+                style={[type.body, styles.input]}
+                keyboardType="phone-pad"
+                textContentType="telephoneNumber"
+                autoComplete="tel"
+                maxLength={24}
+                accessibilityLabel="Phone number, optional"
+              />
+            </View>
             {error ? (
               <Text style={[styles.sectionFooter, { color: colors.destructive }]} accessibilityLiveRegion="polite">
                 {error}
               </Text>
             ) : (
-              <Text style={styles.sectionFooter}>Sent to the MyExamHub team with your account email.</Text>
+              <Text style={styles.sectionFooter}>
+                Optional. Makes it easy for us to reach you if we need to clarify your request. We won&apos;t use it
+                for anything else.
+              </Text>
             )}
           </ScrollView>
         )}

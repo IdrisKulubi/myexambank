@@ -211,6 +211,7 @@ export type FeatureRequest = {
   id: string;
   email: string;
   name: string | null;
+  phone: string | null;
   experience: string | null;
   message: string;
   status: FeatureRequestStatus;
@@ -224,6 +225,7 @@ export function submitFeatureRequest(body: {
   message: string;
   experience?: string | null;
   email?: string | null;
+  phone?: string | null;
 }): Promise<{ request: { id: string } }> {
   return apiFetch("/api/feature-requests", {
     method: "POST",

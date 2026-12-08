@@ -214,6 +214,8 @@ export const featureRequests = pgTable(
     // Captured on every request: from the account when signed in, typed otherwise.
     email: text("email").notNull(),
     name: text("name"),
+    // Optional, so we can call or WhatsApp the student to clarify a request.
+    phone: text("phone"),
     // "How is your experience so far?" (optional free text)
     experience: text("experience"),
     // "What would you like us to add?"

@@ -24,6 +24,9 @@ import LogoLoader from "../components/LogoLoader";
 import OfflineBanner from "../components/OfflineBanner";
 import SavedPapersSheet from "../components/SavedPapersSheet";
 import UploadSheet from "../components/UploadSheet";
+import { FeatureRequestSheet } from "../components/FeatureRequestPrompt";
+import ReportProblemSheet from "../components/ReportProblemSheet";
+import AddMenu, { type AnchorRect } from "../components/AddMenu";
 import { useSavedPapers } from "../lib/saved";
 import { useIsOnline } from "../lib/connectivity";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
@@ -98,16 +101,20 @@ function SavedButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-/** Opens Upload a Paper. Dips on touch-down so the press registers instantly. */
-function UploadButton({ onPress }: { onPress: () => void }) {
+/** Opens the "+" menu. Dips on touch-down so the press registers instantly. */
+function UploadButton({ onPress }: { onPress: (rect: AnchorRect) => void }) {
   const { colors } = useTheme();
+  const ref = useRef<React.ComponentRef<typeof View>>(null);
   return (
     <Pressable
-      onPress={onPress}
+      ref={ref}
+      onPress={() =>
+        ref.current?.measureInWindow((x, y, width, height) => onPress({ x, y, width, height }))
+      }
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityLabel="Upload a paper"
-      accessibilityHint="Opens a form to upload a PDF, Word file or photos"
+      accessibilityLabel="Upload, request a feature or raise a concern"
+      accessibilityHint="Opens a menu to upload a paper, request a feature or report a problem"
       style={({ pressed }) => pressed && { opacity: 0.6, transform: [{ scale: 0.92 }] }}
     >
       <Ionicons name="add" size={28} color={colors.tint} />
@@ -253,6 +260,9 @@ export default function PapersHomeScreen() {
   const [search, setSearch] = useState("");
   const [showSaved, setShowSaved] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const [reporting, setReporting] = useState(false);
+  const [addMenu, setAddMenu] = useState<AnchorRect | null>(null);
   const [filters, setFilters] = useState<PaperFilters>({});
   const query = useDebounced(search.trim());
   const online = useIsOnline();
@@ -366,8 +376,10 @@ export default function PapersHomeScreen() {
       <Stack.Screen
         options={{
           title: "Papers",
-          // Upload sits alone on the left; Saved and the account stay together on the right.
-          headerLeft: () => <UploadButton onPress={() => setUploading(true)} />,
+          // The "+" menu (upload / request / concern) sits alone on the left; Saved and the account stay together on the right.
+          headerLeft: () => (
+            <UploadButton onPress={setAddMenu} />
+          ),
           headerRight: () => (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 18 }}>
               <SavedButton onPress={() => setShowSaved(true)} />
@@ -378,6 +390,14 @@ export default function PapersHomeScreen() {
             placeholder: "Course code or name",
             autoCapitalize: "characters",
             hideWhenScrolling: false,
+            // Colour the native bar from our theme. Left to iOS, it follows the
+            // system appearance, so with the app forced to Dark on a Light phone
+            // (or the reverse) students got black text on a dark field.
+            textColor: colors.label,
+            barTintColor: colors.fill,
+            tintColor: colors.tint,
+            hintTextColor: colors.secondaryLabel,
+            headerIconColor: colors.secondaryLabel,
             onChangeText: (e) => setSearch(e.nativeEvent.text),
             onCancelButtonPress: () => setSearch(""),
           },
@@ -450,6 +470,15 @@ export default function PapersHomeScreen() {
           router.push("/me/uploads" as Href);
         }}
       />
+      <AddMenu
+        anchor={addMenu}
+        onClose={() => setAddMenu(null)}
+        onPick={(a) =>
+          a === "upload" ? setUploading(true) : a === "request" ? setRequesting(true) : setReporting(true)
+        }
+      />
+      <FeatureRequestSheet visible={requesting} onClose={() => setRequesting(false)} />
+      <ReportProblemSheet visible={reporting} onClose={() => setReporting(false)} />
     </>
   );
 }

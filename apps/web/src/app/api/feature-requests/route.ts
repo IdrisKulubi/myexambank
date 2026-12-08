@@ -15,6 +15,15 @@ const bodySchema = z.object({
   experience: z.string().trim().max(2000).optional().nullable(),
   // Only used when signed out; signed-in students always use their account email.
   email: z.string().trim().toLowerCase().email("Enter a valid email").max(254).optional().nullable(),
+  // Optional contact number, e.g. "0712 345 678" or "+254712345678".
+  phone: z
+    .string()
+    .trim()
+    .max(24)
+    .regex(/^\+?[0-9][0-9 ()-]{6,22}$/, "Enter a valid phone number")
+    .optional()
+    .nullable()
+    .or(z.literal("")),
   source: z.enum(["web", "ios", "android"]).default("web"),
   appVersion: z.string().trim().max(40).optional().nullable(),
 });
@@ -49,6 +58,7 @@ export async function POST(req: Request) {
       userId: session?.user.id ?? null,
       email,
       name: session?.user.name || null,
+      phone: input.phone ? input.phone.replace(/[\s()-]/g, "") : null,
       experience: input.experience || null,
       message: input.message,
       source: input.source,

@@ -282,7 +282,7 @@ function PeekOverlay({ req, onGone }: { req: PeekRequest; onGone: () => void }) 
  * the Saved sheet) could get stuck half-shown and empty.
  * Android: a transparent Modal is a plain dialog and has no such problem.
  */
-function OverlayHost({ children, onRequestClose }: { children: React.ReactNode; onRequestClose: () => void }) {
+export function OverlayHost({ children, onRequestClose }: { children: React.ReactNode; onRequestClose: () => void }) {
   if (Platform.OS === "ios") {
     return (
       <FullWindowOverlay>

@@ -10,6 +10,7 @@ import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 import LogoLoader from "../components/LogoLoader";
 import UploadSheet from "../components/UploadSheet";
+import { usePullRefresh } from "../lib/use-pull-refresh";
 
 /*
  * Me › My Uploads. Inset-grouped list of what this student has shared, with the
@@ -71,6 +72,7 @@ export default function MyUploadsScreen() {
   const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const uploads = useMyUploads();
+  const pull = usePullRefresh(uploads.refetch);
   const [uploading, setUploading] = useState(false);
   const list = uploads.data ?? [];
   const pending = list.filter((u) => u.status === "pending").length;
@@ -112,7 +114,7 @@ export default function MyUploadsScreen() {
         contentInsetAdjustmentBehavior="automatic"
         style={{ backgroundColor: colors.groupedBackground }}
         contentContainerStyle={{ paddingBottom: 40, flexGrow: 1 }}
-        refreshControl={<RefreshControl refreshing={uploads.isRefetching} onRefresh={() => void uploads.refetch()} />}
+        refreshControl={<RefreshControl {...pull} />}
       >
         {uploads.isPending ? (
           <LogoLoader size={56} style={{ marginTop: 80 }} label="Loading your uploads" />

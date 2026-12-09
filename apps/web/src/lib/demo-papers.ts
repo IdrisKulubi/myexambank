@@ -39,4 +39,4 @@ export const DEMO_COURSES: DemoCourse[] = [
 ];
 
 /** Library totals shown on the sign-in page. */
-export const LIBRARY_TOTALS = { papers: 15848, courses: 1475 };
+export const LIBRARY_TOTALS = { papers: 15923, courses: 1481 };

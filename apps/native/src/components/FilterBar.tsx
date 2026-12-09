@@ -42,8 +42,11 @@ function Pill({
   onPress,
   onClear,
   accessibilityLabel,
+  chevron = true,
 }: {
   label: string;
+  /** Off for chips that pick straight away (Recent) rather than open a list. */
+  chevron?: boolean;
   /** Shown instead of the label when set; the pill fills with the tint. */
   value?: string;
   onPress: () => void;
@@ -60,13 +63,13 @@ function Pill({
         hitSlop={6}
         accessibilityRole="button"
         accessibilityLabel={set ? `${accessibilityLabel}: ${value}` : accessibilityLabel}
-        accessibilityHint="Opens a list to choose from"
+        accessibilityHint={chevron ? "Opens a list to choose from" : undefined}
         style={({ pressed }) => [styles.pillMain, pressed && { opacity: 0.55 }]}
       >
         <Text style={[styles.pillText, set && styles.pillTextSet]} numberOfLines={1}>
           {set ? value : label}
         </Text>
-        {!set ? <Feather name="chevron-down" size={15} color={colors.secondaryLabel} /> : null}
+        {!set && chevron ? <Feather name="chevron-down" size={15} color={colors.secondaryLabel} /> : null}
       </Pressable>
       {set && onClear ? (
         <Pressable
@@ -264,6 +267,9 @@ function SubjectSheet({
                 showsHorizontalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.recentRow}
+                // A ScrollView flex-shrinks by default; under the scrolling list it was
+                // squeezed until the chips were cut in half.
+                style={{ flexGrow: 0, flexShrink: 0 }}
               >
                 {recentShown.map((s) => (
                   <Pill
@@ -272,6 +278,7 @@ function SubjectSheet({
                     value={s.value === selected ? s.value : undefined}
                     accessibilityLabel={`${s.value}, ${s.count} papers`}
                     onPress={() => pick(s.value)}
+                    chevron={false}
                   />
                 ))}
               </ScrollView>
@@ -532,7 +539,7 @@ const makeStyles = (colors: Colors, type: TextStyles) =>
       paddingTop: 18,
       paddingBottom: 6,
     },
-    recentRow: { paddingHorizontal: grouped.inset, gap: 8 },
+    recentRow: { paddingHorizontal: grouped.inset, paddingVertical: 2, gap: 8 },
     // Fills the space left in the sheet and no more; the rows scroll inside it.
     listBox: { flexShrink: 1, marginBottom: 28 },
     rowBody: { flexDirection: "row", alignItems: "center", minHeight: 48, paddingRight: 14, gap: 10 },

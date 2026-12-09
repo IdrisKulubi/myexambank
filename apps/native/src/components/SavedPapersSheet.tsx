@@ -8,6 +8,7 @@ import { PaperPeekProvider } from "./PaperPeek";
 import { useSavedPapers } from "../lib/saved";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
+import { usePullRefresh } from "../lib/use-pull-refresh";
 
 const ANDROID_TOP = Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
 
@@ -24,6 +25,7 @@ export default function SavedPapersSheet({ visible, onClose }: { visible: boolea
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const saved = useSavedPapers();
+  const pull = usePullRefresh(saved.refetch);
   const papers = saved.data ?? [];
 
   // The paper is pushed only after the sheet has finished sliding away
@@ -106,7 +108,7 @@ export default function SavedPapersSheet({ visible, onClose }: { visible: boolea
               )
             }
             refreshControl={
-              <RefreshControl refreshing={saved.isRefetching} onRefresh={() => void saved.refetch()} />
+              <RefreshControl {...pull} />
             }
             contentContainerStyle={{ paddingBottom: 40 }}
           />

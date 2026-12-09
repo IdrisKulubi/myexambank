@@ -29,6 +29,7 @@ import ReportProblemSheet from "../components/ReportProblemSheet";
 import AddMenu, { type AnchorRect } from "../components/AddMenu";
 import { useSavedPapers } from "../lib/saved";
 import { useIsOnline } from "../lib/connectivity";
+import { usePullRefresh } from "../lib/use-pull-refresh";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
@@ -284,6 +285,10 @@ export default function PapersHomeScreen() {
     getNextPageParam: (last) => last.nextCursor,
   });
 
+  // Spinner only for a pull the student made (see usePullRefresh): a background
+  // refetch on launch used to drag the large "Papers" title over the search bar.
+  const pull = usePullRefresh(() => Promise.all([recent.refetch(), results.refetch()])); // filter counts too
+
   const recentPapers = useMemo(() => recent.data?.pages.flatMap((p) => p.papers) ?? [], [recent.data]);
   const active = searching ? results : recent;
 
@@ -447,13 +452,7 @@ export default function PapersHomeScreen() {
         }}
         refreshControl={
           searching ? undefined : (
-            <RefreshControl
-              refreshing={recent.isRefetching}
-              onRefresh={() => {
-                void recent.refetch();
-                void results.refetch(); // filter counts too
-              }}
-            />
+            <RefreshControl {...pull} />
           )
         }
         contentInsetAdjustmentBehavior="automatic"

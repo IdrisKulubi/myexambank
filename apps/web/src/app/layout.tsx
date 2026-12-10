@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import { Inter, Montserrat, Lato } from "next/font/google";
 import FeatureRequestWidget from "@/components/feedback/FeatureRequestWidget";
+import OpportunitiesSurveyGate from "@/components/survey/OpportunitiesSurveyGate";
 import { cn } from "@/lib/utils";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import JsonLd from "@/components/seo/JsonLd";
@@ -120,6 +121,7 @@ export default function RootLayout({
         <JsonLd data={siteJsonLd} />
         {children}
         <FeatureRequestWidget />
+        <OpportunitiesSurveyGate />
         <Analytics />
       </body>
     </html>

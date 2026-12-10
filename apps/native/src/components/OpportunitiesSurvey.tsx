@@ -53,7 +53,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 /*
  * "Would you want your school's opportunities here?" — a short survey in a bottom
  * sheet that grows and shrinks with each step. Shown once per student when the app
- * opens; it blocks the app until it is answered or skipped (Skip is on every step).
+ * opens; it stays up until the student reaches the end (there is no Skip).
  *
  *   intro → q1 ─ yes → y1 kinds → y2 notify → y3 comment → thanks
  *              └ no  → n1 reasons → n2 comment → thanks
@@ -173,8 +173,6 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
     ...(path === "no" ? { reasons } : {}),
   };
 
-  const skip = () =>
-    close({ status: "skipped", skippedAtStep: step, interested, answers, comment: comment.trim() || null });
   const finish = () => close({ status: "completed", interested, answers, comment: comment.trim() || null });
 
   const toggle = (list: string[], set: (v: string[]) => void, key: string) =>
@@ -213,14 +211,8 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                   <Segment key={i} filled={i < progressDone} />
                 ))}
               </View>
-              <PressableScale
-                onPress={skip}
-                disabled={step === "thanks"}
-                accessibilityRole="button"
-                style={[styles.pillBtn, step === "thanks" && styles.hidden]}
-              >
-                <Text style={styles.pillBtnText}>Skip</Text>
-              </PressableScale>
+              {/* Same width as Back, so the progress bar stays centred. */}
+              <View style={[styles.circleBtn, styles.hidden]} pointerEvents="none" importantForAccessibility="no" />
             </View>
 
             <Animated.View key={step} entering={entering} exiting={exiting} style={styles.panel}>
@@ -231,7 +223,7 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                     School emails, minus the inbox digging
                   </Text>
                   <Text style={styles.body}>
-                    We&apos;re thinking of bringing the internships and scholarships your school emails out into
+                    We&apos;re thinking of bringing the internships and jobs from  your school emails inbox into
                     MyExamHub. Before we build it, we want your take.
                   </Text>
                   <PrimaryButton label="Give my take" onPress={next} />
@@ -326,7 +318,7 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                     textAlignVertical="top"
                     accessibilityLabel="Your comment, optional"
                   />
-                  <PrimaryButton label={comment.trim() ? "Send" : "Skip this one"} onPress={next} />
+                  <PrimaryButton label={comment.trim() ? "Send" : "Nothing to add"} onPress={next} />
                 </>
               )}
 
@@ -346,7 +338,9 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                       ? "Thanks for being straight with us. It stops us building things nobody wants."
                       : "We'll tell you the moment opportunities go live."}
                   </Text>
-                  <PrimaryButton label="Back to my papers" onPress={finish} />
+                  <View style={styles.thanksAction}>
+                    <PrimaryButton label="Back to my papers" onPress={finish} />
+                  </View>
                 </View>
               )}
             </Animated.View>
@@ -639,15 +633,6 @@ const makeStyles = (colors: Colors, type: TextStyles) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    pillBtn: {
-      height: 44,
-      paddingHorizontal: 16,
-      borderRadius: 22,
-      backgroundColor: colors.fill,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    pillBtnText: { ...StyleSheet.flatten(type.headline), fontSize: 15 },
     segments: { flex: 1, flexDirection: "row", gap: 4 },
     segment: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.fill, overflow: "hidden" },
     segmentFill: { height: "100%", backgroundColor: colors.tint, borderRadius: 2 },
@@ -705,6 +690,8 @@ const makeStyles = (colors: Colors, type: TextStyles) =>
       paddingBottom: 14,
     },
     thanks: { alignItems: "center", gap: 12, paddingTop: 8 },
+    // Centred column above would shrink the button to its label; keep it full width.
+    thanksAction: { alignSelf: "stretch", marginTop: 4 },
     check: {
       width: 84,
       height: 84,

@@ -1,0 +1,496 @@
+/* Opportunities survey (web). Springs as CSS linear() curves: --oss-spring is critically
+   damped (no overshoot), --oss-bounce settles with a small overshoot for flicks and pops. */
+.oss {
+  --oss-spring: linear(0, 0.109, 0.309, 0.501, 0.656, 0.77, 0.849, 0.903, 0.938, 0.961, 0.976, 0.985, 0.991, 0.994, 0.997, 0.998, 1);
+  --oss-bounce: linear(0, 0.086, 0.272, 0.48, 0.667, 0.814, 0.918, 0.984, 1.021, 1.036, 1.038, 1.033, 1.026, 1.018, 1.011, 1.006, 1.002, 1, 0.999, 1);
+  --oss-sheet: #f2f2f7;
+  --oss-cell: #ffffff;
+  --oss-cell-pressed: #e5e5ea;
+  --oss-label: #000000;
+  --oss-secondary: #5f5f66;
+  --oss-tertiary: rgba(60, 60, 67, 0.3);
+  --oss-separator: rgba(60, 60, 67, 0.2);
+  --oss-fill: rgba(120, 120, 128, 0.14);
+  --oss-tint: #0a6fba;
+  --oss-tint-soft: rgba(10, 111, 186, 0.12);
+  --oss-success: #34c759;
+  font-family: var(--font-system);
+  color: var(--oss-label);
+}
+html.dark .oss {
+  --oss-sheet: #1c1c1e;
+  --oss-cell: #2c2c2e;
+  --oss-cell-pressed: #3a3a3c;
+  --oss-label: #ffffff;
+  --oss-secondary: rgba(235, 235, 245, 0.66);
+  --oss-tertiary: rgba(235, 235, 245, 0.3);
+  --oss-separator: rgba(84, 84, 88, 0.6);
+  --oss-fill: rgba(120, 120, 128, 0.36);
+  --oss-tint: #1a7fd0;
+  --oss-tint-soft: rgba(61, 155, 234, 0.2);
+  --oss-success: #30d158;
+}
+
+.oss-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.42);
+  transition: opacity 400ms ease;
+}
+.oss-backdrop[data-closed] {
+  opacity: 0;
+}
+
+.oss-wrap {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 8px;
+}
+@media (min-width: 640px) {
+  .oss-wrap {
+    align-items: center;
+    padding: 24px;
+  }
+}
+
+.oss-panel {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--oss-sheet);
+  border-radius: 34px;
+  box-shadow: 0 -6px 40px rgba(0, 0, 0, 0.22);
+  overflow: hidden;
+  transition:
+    transform 560ms var(--oss-spring),
+    opacity 300ms ease,
+    height 520ms var(--oss-spring);
+}
+.oss-panel[data-closed] {
+  transform: translateY(110%);
+}
+@media (min-width: 640px) {
+  .oss-panel[data-closed] {
+    transform: translateY(40px) scale(0.96);
+    opacity: 0;
+  }
+}
+
+.oss-inner {
+  padding: 8px 20px 20px;
+}
+.oss-grabber {
+  width: 36px;
+  height: 5px;
+  border-radius: 3px;
+  margin: 0 auto;
+  background: var(--oss-tertiary);
+}
+@media (min-width: 640px) {
+  .oss-grabber {
+    visibility: hidden;
+  }
+}
+
+.oss-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 8px 0 16px;
+}
+.oss-circle {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 22px;
+  border: 0;
+  background: var(--oss-fill);
+  color: var(--oss-label);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity 250ms ease,
+    transform 120ms ease-out;
+}
+.oss-circle[data-hidden] {
+  opacity: 0;
+  pointer-events: none;
+}
+.oss-segments {
+  flex: 1;
+  display: flex;
+  gap: 4px;
+}
+.oss-seg {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--oss-fill);
+  overflow: hidden;
+}
+.oss-seg > span {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--oss-tint);
+  transition: width 500ms var(--oss-spring);
+}
+
+.oss-step {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.oss-step[data-dir="1"] {
+  animation: oss-in-right 420ms var(--oss-spring) both;
+}
+.oss-step[data-dir="-1"] {
+  animation: oss-in-left 420ms var(--oss-spring) both;
+}
+@keyframes oss-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes oss-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+.oss-title {
+  font-size: 28px;
+  line-height: 1.18;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  margin: 0;
+  text-wrap: balance;
+}
+.oss-body {
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--oss-secondary);
+  margin: 0;
+  text-wrap: pretty;
+}
+
+.oss-press {
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.oss-press:active {
+  transform: scale(0.97);
+}
+.oss-press:focus-visible,
+.oss-row:focus-visible,
+.oss-input:focus-visible {
+  outline: 3px solid var(--oss-tint);
+  outline-offset: 2px;
+}
+
+.oss-primary {
+  height: 54px;
+  width: 100%;
+  margin-top: 8px;
+  border: 0;
+  border-radius: 27px;
+  background: var(--oss-tint);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 600;
+}
+.oss-primary:disabled {
+  opacity: 0.35;
+  cursor: default;
+  transform: none;
+}
+
+.oss-group {
+  background: var(--oss-cell);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.oss-row {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--oss-cell);
+  color: var(--oss-label);
+  font-size: 17px;
+  text-align: left;
+  cursor: pointer;
+}
+.oss-row + .oss-row {
+  border-top: 0.5px solid var(--oss-separator);
+}
+.oss-row:active {
+  background: var(--oss-cell-pressed);
+}
+.oss-check {
+  width: 24px;
+  height: 24px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 12px;
+  box-shadow: inset 0 0 0 1.5px var(--oss-tertiary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  transition: background-color 200ms;
+}
+.oss-check[data-on] {
+  background: var(--oss-tint);
+  box-shadow: none;
+  animation: oss-pop 450ms var(--oss-bounce);
+}
+@keyframes oss-pop {
+  from {
+    transform: scale(0.6);
+  }
+}
+
+.oss-option {
+  width: 100%;
+  min-height: 66px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  background: var(--oss-cell);
+  color: var(--oss-label);
+  text-align: left;
+}
+.oss-option[data-on] {
+  border-color: var(--oss-tint);
+}
+.oss-option-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--oss-tint-soft);
+  color: var(--oss-tint);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 200ms, color 200ms;
+}
+.oss-option[data-on] .oss-option-icon {
+  background: var(--oss-tint);
+  color: #ffffff;
+}
+
+.oss-input {
+  min-height: 120px;
+  resize: none;
+  border: 0;
+  border-radius: 16px;
+  background: var(--oss-cell);
+  color: var(--oss-label);
+  padding: 14px 16px;
+  font: inherit;
+  font-size: 17px;
+  line-height: 1.35;
+}
+.oss-input::placeholder {
+  color: var(--oss-tertiary);
+}
+
+/* Main question: draggable card + two answer tiles */
+.oss-card {
+  position: relative;
+  background: var(--oss-cell);
+  border-radius: 24px;
+  padding: 52px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  touch-action: pan-y;
+  user-select: none;
+  cursor: grab;
+}
+.oss-card[data-dragging] {
+  cursor: grabbing;
+}
+.oss-stamp {
+  position: absolute;
+  top: 14px;
+  padding: 2px 10px;
+  border: 3px solid currentColor;
+  border-radius: 8px;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+}
+.oss-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--oss-secondary);
+}
+.oss-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 4px;
+}
+.oss-tile {
+  height: 128px;
+  border: 0;
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* Intro picture: envelopes fly from an inbox into the app icon */
+.oss-art {
+  position: relative;
+  height: 130px;
+}
+.oss-art-inbox,
+.oss-art-app,
+.oss-env {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.oss-art-inbox {
+  left: 8px;
+  top: 34px;
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  background: var(--oss-cell);
+  color: var(--oss-secondary);
+}
+.oss-art-app {
+  left: 172px;
+  top: 28px;
+  width: 74px;
+  height: 74px;
+  border-radius: 20px;
+  background: var(--oss-tint);
+  color: #ffffff;
+  box-shadow: 0 10px 26px rgba(10, 111, 186, 0.35);
+  animation: oss-pulse 2.7s ease-in-out infinite;
+}
+.oss-env {
+  left: 19px;
+  top: 51px;
+  width: 40px;
+  height: 28px;
+  border-radius: 6px;
+  color: #ffffff;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  animation: oss-fly 2.7s ease-in-out infinite both;
+}
+@keyframes oss-fly {
+  0% {
+    transform: translate(0, 0) rotate(-8deg) scale(0.7);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(85px, -44px) rotate(4deg) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(170px, 0) rotate(0) scale(0.45);
+    opacity: 0;
+  }
+}
+@keyframes oss-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+.oss-thanks {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding-top: 8px;
+}
+.oss-done {
+  width: 84px;
+  height: 84px;
+  border-radius: 42px;
+  background: var(--oss-success);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: oss-zoom 650ms var(--oss-bounce) 120ms both;
+}
+.oss-done path {
+  stroke-dasharray: 30;
+  animation: oss-draw 450ms ease-out 300ms both;
+}
+@keyframes oss-zoom {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+}
+@keyframes oss-draw {
+  from {
+    stroke-dashoffset: 30;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .oss *,
+  .oss {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+  }
+  .oss-env {
+    display: none;
+  }
+  .oss-panel[data-closed] {
+    transform: none;
+    opacity: 0;
+  }
+}

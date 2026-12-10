@@ -271,6 +271,25 @@ export type SurveyResults = {
   }[];
 };
 
+export type SurveySubmission = {
+  status: "completed" | "skipped";
+  skippedAtStep?: string | null;
+  interested?: boolean | null;
+  answers: { kinds?: string[]; notify?: string; reasons?: string[] };
+  comment?: string | null;
+  platform?: "web" | "ios" | "android";
+  durationMs?: number | null;
+};
+
+/** Whether the signed-in student still has to see this survey. */
+export function getSurveyDue(key: string): Promise<{ due: boolean }> {
+  return apiFetch(`/api/surveys/${encodeURIComponent(key)}`);
+}
+
+export function submitSurvey(key: string, body: SurveySubmission): Promise<{ saved: true }> {
+  return apiFetch(`/api/surveys/${encodeURIComponent(key)}`, { method: "POST", body: JSON.stringify(body) });
+}
+
 export function getSurveyResults(key: string): Promise<SurveyResults> {
   return apiFetch(`/api/admin/surveys/${encodeURIComponent(key)}`);
 }

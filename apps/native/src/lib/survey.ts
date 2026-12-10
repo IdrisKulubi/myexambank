@@ -6,8 +6,8 @@ import { apiFetch } from "./api";
 /*
  * "Opportunities" interest survey, shown once per student when they open the app.
  * The answer (or a skip) is saved on the server; the option keys must match
- * apps/web/src/lib/surveys.ts. The phone remembers that it was answered, and keeps
- * an unsent answer to retry on the next launch, so the survey never shows twice.
+ * apps/web/src/lib/surveys.ts. The server decides whether it is due; the phone only
+ * keeps an unsent answer to retry on the next launch, so it never shows twice.
  */
 
 export const SURVEY_KEY = "opportunities_v1";
@@ -72,32 +72,35 @@ async function post(body: SurveySubmission) {
   });
 }
 
-/** Sends an answer left over from a launch that had no connection. */
-async function flushPending() {
+/**
+ * Sends an answer left over from a launch that had no connection.
+ * Returns true when nothing is left waiting on this phone.
+ */
+async function flushPending(): Promise<boolean> {
   const raw = await SecureStore.getItemAsync(PENDING_KEY).catch(() => null);
-  if (!raw) return;
+  if (!raw) return true;
   try {
     await post(JSON.parse(raw) as SurveySubmission);
     await SecureStore.deleteItemAsync(PENDING_KEY).catch(() => undefined);
+    return true;
   } catch {
-    // still offline (or server down): try again next launch
+    return false; // still offline (or server down): try again next launch
   }
 }
 
 /**
- * Whether to show the survey now. Anything uncertain (offline, server not updated
- * yet, storage error) means "not now": it is better to ask on a later launch than
- * to block someone's app on a guess.
+ * Whether to show the survey now. The server is the source of truth, so deleting a
+ * student's row in survey_responses shows them the survey again. The phone only
+ * remembers an answer it couldn't send yet, so it never re-asks before that lands.
+ * Anything uncertain (offline, server not updated yet) means "not now": better to
+ * ask on a later launch than to block someone's app on a guess.
  */
 export async function isSurveyDue(): Promise<boolean> {
-  const done = await SecureStore.getItemAsync(DONE_KEY).catch(() => "unknown");
-  if (done) {
-    void flushPending();
-    return false;
-  }
+  // Older builds kept a permanent "done" flag here; it would hide the survey forever.
+  void SecureStore.deleteItemAsync(DONE_KEY).catch(() => undefined);
+  if (!(await flushPending())) return false;
   try {
     const { due } = await apiFetch<{ due: boolean }>(`/api/surveys/${SURVEY_KEY}`, { timeoutMs: 8000 });
-    if (!due) await SecureStore.setItemAsync(DONE_KEY, "1").catch(() => undefined);
     return due;
   } catch {
     return false;
@@ -106,7 +109,6 @@ export async function isSurveyDue(): Promise<boolean> {
 
 /** Remembers the answer on the phone first, then sends it; a failed send is retried next launch. */
 export async function submitSurvey(body: SurveySubmission) {
-  await SecureStore.setItemAsync(DONE_KEY, "1").catch(() => undefined);
   await SecureStore.setItemAsync(PENDING_KEY, JSON.stringify(body)).catch(() => undefined);
   await flushPending();
 }

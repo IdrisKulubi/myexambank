@@ -19,7 +19,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { getSurveyDue, submitSurvey, type SurveySubmission } from "@/lib/api-client";
 import { useSession } from "@/lib/auth-client";
@@ -28,10 +28,15 @@ import { OPPORTUNITIES_V1 } from "@/lib/surveys";
 /*
  * "Would you want your school's opportunities here?" on the web.
  *
- * Signed-in students who haven't answered yet see it when they click through to
- * /papers (any link: header, hero, footer, menus). The click is held, the survey
- * opens, and when they finish they continue to the page they clicked. It can't be
- * dismissed: the only way on is to answer. Same steps and option keys as the app
+ * Shown once to each signed-in student who hasn't answered, at the papers pages:
+ *  - Clicking any link to /papers… (header, hero, footer, menus) holds the click,
+ *    opens the survey, and continues to that page when they finish.
+ *  - Already on a papers page (signed in on the way, e.g. "sign in to open this
+ *    paper" then sent back; a bookmark; a Google result; back/forward): it opens
+ *    right there, and they stay on the page when they finish.
+ * It can't be dismissed: the only way on is to answer. Signing out closes it, and
+ * it re-checks when the tab comes back into view, so answering in one tab stops it
+ * in the others. Same steps and option keys as the app
  * (apps/native/src/components/OpportunitiesSurvey.tsx) and the API (lib/surveys.ts).
  */
 
@@ -42,20 +47,33 @@ export default function OpportunitiesSurveyGate() {
   const { data: session } = useSession();
   const userId = session?.user.id;
   const router = useRouter();
+  const pathname = usePathname();
   // The user the survey is due for (so signing out or switching account resets it).
   const [dueFor, setDueFor] = useState<string | null>(null);
   const due = !!userId && dueFor === userId;
-  const [open, setOpen] = useState(false);
-  const target = useRef("/papers");
+  // Set when a click to /papers was held: where to go after the survey.
+  const [target, setTarget] = useState<string | null>(null);
+  // Answered in this tab: ignore re-checks that race the save.
+  const answered = useRef(false);
+
+  const onPapers = !!pathname && PAPERS_PATH.test(pathname);
+  const open = due && (target !== null || onPapers);
 
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
-    getSurveyDue(KEY)
-      .then(({ due }) => !cancelled && setDueFor(due ? userId : null))
-      .catch(() => undefined); // unknown means "don't block"
+    const check = () =>
+      getSurveyDue(KEY)
+        .then(({ due }) => !cancelled && !answered.current && setDueFor(due ? userId : null))
+        .catch(() => undefined); // unknown means "don't block"
+    void check();
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void check();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, [userId]);
 
@@ -69,10 +87,8 @@ export default function OpportunitiesSurveyGate() {
       if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
       const url = new URL(a.href, window.location.href);
       if (url.origin !== window.location.origin || !PAPERS_PATH.test(url.pathname)) return;
-      if (PAPERS_PATH.test(window.location.pathname)) return; // already browsing papers
       e.preventDefault();
-      target.current = url.pathname + url.search + url.hash;
-      setOpen(true);
+      setTarget(url.pathname + url.search + url.hash);
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);
@@ -80,16 +96,21 @@ export default function OpportunitiesSurveyGate() {
 
   const done = useCallback(
     (body: SurveySubmission) => {
+      answered.current = true;
       setDueFor(null);
-      setOpen(false);
-      void submitSurvey(KEY, { ...body, platform: "web" }).catch(() => undefined);
+      const to = target;
+      setTarget(null);
+      void submitSurvey(KEY, { ...body, platform: "web" }).catch(() => {
+        answered.current = false; // not saved: it can come back on a later visit
+      });
       // Let the sheet start sliding away before the page changes underneath it.
-      window.setTimeout(() => router.push(target.current), 220);
+      if (to) window.setTimeout(() => router.push(to), 220);
     },
-    [router],
+    [router, target],
   );
 
-  return <SurveyDialog open={open} onDone={done} />;
+  // Keyed by user, so a different account never inherits half-filled answers.
+  return <SurveyDialog key={userId ?? "signed-out"} open={open} onDone={done} />;
 }
 
 // ---------------------------------------------------------------------------

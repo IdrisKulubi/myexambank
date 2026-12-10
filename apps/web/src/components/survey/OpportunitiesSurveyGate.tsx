@@ -208,13 +208,13 @@ function SurveyDialog({ open, onDone }: { open: boolean; onDone: (body: SurveySu
               {step === "intro" && (
                 <>
                   <InboxToApp />
-                  <DialogTitle className="oss-title">School emails, minus the inbox digging</DialogTitle>
+                  <DialogTitle className="oss-title">Internships and jobs, all in one place</DialogTitle>
                   <p className="oss-body">
-                    We&apos;re thinking of bringing the internships and scholarships your school emails out into
-                    MyExamHub. Before we build it, we want your take.
+                    Your school emails students about internships, jobs and competitions, and they&apos;re easy to
+                    miss. We&apos;re thinking of showing them here in MyExamHub. What do you think?
                   </p>
                   <button type="button" className="oss-primary oss-press" onClick={next} autoFocus>
-                    Give my take
+                    Tell us
                   </button>
                 </>
               )}
@@ -415,7 +415,7 @@ function QuestionStep({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
         <span className="oss-stamp right-4 rotate-[10deg] text-[#C2410C]" style={{ opacity: clamp01((-dx - 10) / 70) }} aria-hidden="true">
           NOT REALLY
         </span>
-        <DialogTitle className="oss-title">Would you use an opportunities feed here?</DialogTitle>
+        <DialogTitle className="oss-title">Would you like to see these opportunities in MyExamHub?</DialogTitle>
         <p className="oss-body">Be honest. &ldquo;No&rdquo; is just as useful.</p>
         <p className="oss-hint">
           <ArrowLeftRight className="h-4 w-4" aria-hidden="true" />

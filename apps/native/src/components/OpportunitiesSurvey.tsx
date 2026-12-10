@@ -220,13 +220,13 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                 <>
                   <InboxToApp />
                   <Text style={styles.title} accessibilityRole="header">
-                    School emails, minus the inbox digging
+                    Internships and jobs, all in one place
                   </Text>
                   <Text style={styles.body}>
-                    We&apos;re thinking of bringing the internships and jobs from  your school emails inbox into
-                    MyExamHub. Before we build it, we want your take.
+                    Your school emails students about internships, jobs and competitions, and they&apos;re easy to
+                    miss. We&apos;re thinking of showing them here in MyExamHub. What do you think?
                   </Text>
-                  <PrimaryButton label="Give my take" onPress={next} />
+                  <PrimaryButton label="Tell us" onPress={next} />
                 </>
               )}
 
@@ -408,7 +408,7 @@ function QuestionStep({ onAnswer }: { onAnswer: (yes: boolean) => void }) {
         <Animated.View style={[styles.qCard, cardStyle]} accessible accessibilityRole="header">
           <Stamp x={x} yes />
           <Stamp x={x} yes={false} />
-          <Text style={styles.title}>Would you use an opportunities feed here?</Text>
+          <Text style={styles.title}>Would you like to see these opportunities in MyExamHub?</Text>
           <Text style={styles.body}>Be honest. &ldquo;No&rdquo; is just as useful.</Text>
           <View style={styles.swipeHint}>
             <Ionicons name="swap-horizontal" size={16} color={colors.secondaryLabel} />

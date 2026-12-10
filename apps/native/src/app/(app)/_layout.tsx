@@ -6,6 +6,7 @@ import { authClient } from "../../lib/auth-client";
 import { useTheme } from "../../theme/ThemeProvider";
 import { PaperPeekProvider } from "../../components/PaperPeek";
 import FeatureRequestPrompt from "../../components/FeatureRequestPrompt";
+import OpportunitiesSurvey from "../../components/OpportunitiesSurvey";
 
 /*
  * Signed-in app: native tab bar.
@@ -48,6 +49,7 @@ export default function AppLayout() {
       </NativeTabs.Trigger>
     </NativeTabs>
     <FeatureRequestPrompt />
+    <OpportunitiesSurvey />
     </PaperPeekProvider>
   );
 }

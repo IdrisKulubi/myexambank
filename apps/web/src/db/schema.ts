@@ -4,10 +4,12 @@ import {
   customType,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -228,6 +230,46 @@ export const featureRequests = pgTable(
   (table) => [
     index("feature_requests_status_created_idx").on(table.status, table.createdAt.desc()),
     index("feature_requests_email_created_idx").on(table.email, table.createdAt.desc()),
+  ],
+);
+
+// ============================================
+// In-app surveys (e.g. "opportunities_v1": would students want school opportunities
+// in the app?). One row per (survey, student): answered or skipped, never shown twice.
+// Read by the admin page at /admin/surveys.
+// ============================================
+
+export type SurveyStatus = "completed" | "skipped";
+
+/** Answers for "opportunities_v1". Other surveys add their own optional keys. */
+export type SurveyAnswers = {
+  kinds?: string[];
+  notify?: string;
+  reasons?: string[];
+};
+
+export const surveyResponses = pgTable(
+  "survey_responses",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    surveyKey: text("survey_key").notNull(),
+    // Kept (set null) when the student deletes their account.
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    status: text("status").$type<SurveyStatus>().notNull(),
+    // The step the student skipped on ("intro", "q1", "y1"…); null when completed.
+    skippedAtStep: text("skipped_at_step"),
+    // Answer to the main yes/no question; null when skipped before answering it.
+    interested: boolean("interested"),
+    answers: jsonb("answers").$type<SurveyAnswers>().default({}).notNull(),
+    comment: text("comment"),
+    platform: text("platform"),
+    appVersion: text("app_version"),
+    durationMs: integer("duration_ms"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("survey_responses_key_user_idx").on(table.surveyKey, table.userId),
+    index("survey_responses_key_created_idx").on(table.surveyKey, table.createdAt.desc()),
   ],
 );
 

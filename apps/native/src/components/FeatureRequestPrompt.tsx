@@ -16,6 +16,7 @@ import Constants from "expo-constants";
 import { Ionicons } from "@expo/vector-icons";
 import { NetworkError, submitFeatureRequest } from "../lib/api";
 import { dueSlot, getSavedPhone, markSlotShown, PHONE_RE, savePhone } from "../lib/feature-prompt";
+import { surveyHasPriority } from "../lib/survey";
 import { grouped, type Colors, type TextStyles } from "../theme/ios";
 import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
 
@@ -45,7 +46,8 @@ export default function FeatureRequestPrompt() {
   const schedule = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(async () => {
-      if (visibleRef.current || sheetOpen) return;
+      // Never stack on the opportunities survey, and don't follow it with a second ask.
+      if (visibleRef.current || sheetOpen || surveyHasPriority()) return;
       const slot = await dueSlot();
       if (!slot) return;
       await markSlotShown(slot);

@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileCheck2, Lightbulb, LogIn, Settings } from "lucide-react";
+import { ClipboardList, FileCheck2, Lightbulb, LogIn, Settings } from "lucide-react";
 import LogoLoader from "@/components/common/LogoLoader";
 import { useSession } from "@/lib/auth-client";
 import { getMe } from "@/lib/api-client";
@@ -11,6 +11,7 @@ import { getMe } from "@/lib/api-client";
 const NAV = [
   { href: "/admin/uploads", label: "Uploads", icon: FileCheck2 },
   { href: "/admin/requests", label: "Requests", icon: Lightbulb },
+  { href: "/admin/surveys", label: "Surveys", icon: ClipboardList },
   { href: "/admin/settings", label: "Settings", icon: Settings },
 ] as const;
 

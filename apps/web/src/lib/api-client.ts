@@ -239,6 +239,42 @@ export function listFeatureRequests(
   return apiFetch(withQuery("/api/admin/feature-requests", { status }));
 }
 
+export type SurveyCounts = Record<string, number>;
+
+export type SurveyResults = {
+  survey: {
+    key: string;
+    title: string;
+    question: string;
+    labels: { kinds: Record<string, string>; notify: Record<string, string>; reasons: Record<string, string> };
+  };
+  summary: {
+    total: number;
+    completed: number;
+    skipped: number;
+    yes: number;
+    no: number;
+    avgDurationMs: number | null;
+    truncated: boolean;
+  };
+  kinds: SurveyCounts;
+  notify: SurveyCounts;
+  reasons: SurveyCounts;
+  skippedAt: SurveyCounts;
+  platforms: SurveyCounts;
+  comments: {
+    id: string;
+    comment: string;
+    interested: boolean | null;
+    platform: string | null;
+    createdAt: string;
+  }[];
+};
+
+export function getSurveyResults(key: string): Promise<SurveyResults> {
+  return apiFetch(`/api/admin/surveys/${encodeURIComponent(key)}`);
+}
+
 export function setFeatureRequestStatus(
   id: string,
   status: FeatureRequestStatus,

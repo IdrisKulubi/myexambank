@@ -10,7 +10,7 @@ export const OPPORTUNITIES_V1 = {
   key: "opportunities_v1",
   title: "School opportunities feed",
   question: "Would you want the opportunities your school emails out, right here?",
-  steps: ["intro", "q1", "y1", "y2", "y3", "n1", "n2", "thanks"],
+  steps: ["intro", "cv", "q1", "y1", "y2", "y3", "n1", "n2", "thanks"],
   kinds: {
     internships: "Internships",
     scholarships: "Scholarships",

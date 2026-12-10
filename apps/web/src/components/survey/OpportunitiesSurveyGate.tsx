@@ -5,14 +5,17 @@ import { Dialog, DialogBackdrop, DialogPanel, DialogTitle } from "@headlessui/re
 import {
   ArrowLeftRight,
   Bell,
+  Briefcase,
   CalendarDays,
   Check,
+  CheckCircle2,
   ChevronLeft,
   Clock,
   FileText,
   Inbox,
   Mail,
   MinusCircle,
+  Sparkles,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -95,9 +98,9 @@ type Step = (typeof OPPORTUNITIES_V1.steps)[number];
 type Path = "yes" | "no" | null;
 
 function stepsFor(path: Path): Step[] {
-  if (path === "yes") return ["intro", "q1", "y1", "y2", "y3", "thanks"];
-  if (path === "no") return ["intro", "q1", "n1", "n2", "thanks"];
-  return ["intro", "q1"];
+  if (path === "yes") return ["intro", "cv", "q1", "y1", "y2", "y3", "thanks"];
+  if (path === "no") return ["intro", "cv", "q1", "n1", "n2", "thanks"];
+  return ["intro", "cv", "q1"];
 }
 
 const entries = <T extends Record<string, string>>(o: T) => Object.entries(o) as [keyof T & string, string][];
@@ -151,7 +154,7 @@ function SurveyDialog({ open, onDone }: { open: boolean; onDone: (body: SurveySu
     if (!canGoBack) return;
     go(index - 1, -1, steps[index - 1] === "q1" ? null : undefined);
   };
-  const answer = (yes: boolean) => go(2, 1, yes ? "yes" : "no");
+  const answer = (yes: boolean) => go(3, 1, yes ? "yes" : "no");
 
   const finish = () =>
     onDone({
@@ -165,7 +168,7 @@ function SurveyDialog({ open, onDone }: { open: boolean; onDone: (body: SurveySu
   const toggle = (list: string[], set: (v: string[]) => void, key: string) =>
     set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
 
-  const progressTotal = path ? steps.length - 2 : 4;
+  const progressTotal = path ? steps.length - 2 : 5;
   const progressDone = Math.max(0, Math.min(index, progressTotal));
 
   return (
@@ -215,6 +218,21 @@ function SurveyDialog({ open, onDone }: { open: boolean; onDone: (body: SurveySu
                   </p>
                   <button type="button" className="oss-primary oss-press" onClick={next} autoFocus>
                     Tell us
+                  </button>
+                </>
+              )}
+
+              {step === "cv" && (
+                <>
+                  <CvTailor />
+                  <p className="oss-eyebrow">Also on the way</p>
+                  <DialogTitle className="oss-title">A CV that gets you noticed</DialogTitle>
+                  <p className="oss-body">
+                    Pick a template and our AI helps you write the rest. Found an internship you like? One tap and
+                    your CV is tailored to it.
+                  </p>
+                  <button type="button" className="oss-primary oss-press" onClick={next} autoFocus>
+                    Sounds good
                   </button>
                 </>
               )}
@@ -453,6 +471,44 @@ function AnswerTile({ yes, lean, onPress }: { yes: boolean; lean: number; onPres
       <Icon className="h-8 w-8" strokeWidth={2.4} aria-hidden="true" />
       {yes ? "Yes, bring them in" : "Not for me"}
     </button>
+  );
+}
+
+/**
+ * CV slide picture, on a loop: a job post flies into a CV, the AI sweeps over it,
+ * the lines that matter light up and a "Tailored" badge pops on.
+ */
+function CvTailor() {
+  const widths = [118, 96, 110, 84, 102];
+  return (
+    <div className="oss-cv" aria-hidden="true">
+      <div className="oss-cv-doc">
+        <div className="flex items-center gap-2 pb-1.5">
+          <span className="oss-cv-avatar" />
+          <span className="flex flex-col gap-1">
+            <span className="oss-cv-line" style={{ width: 64, height: 7, background: "var(--oss-secondary)" }} />
+            <span className="oss-cv-line" style={{ width: 44 }} />
+          </span>
+        </div>
+        {widths.map((w, i) => (
+          <span key={w} className="oss-cv-line" style={{ width: w }}>
+            {(i === 0 || i === 2) && <span className="oss-cv-lit" />}
+          </span>
+        ))}
+        <span className="oss-cv-sweep" />
+        <span className="oss-cv-badge">
+          <CheckCircle2 className="h-3.5 w-3.5" />
+          Tailored
+        </span>
+      </div>
+      <span className="oss-cv-job">
+        <Briefcase className="h-3.5 w-3.5 text-[var(--oss-tint)]" />
+        Marketing intern
+      </span>
+      <span className="oss-cv-ai">
+        <Sparkles className="h-[22px] w-[22px]" />
+      </span>
+    </div>
   );
 }
 

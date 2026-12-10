@@ -94,9 +94,9 @@ export default function OpportunitiesSurvey() {
 type Path = "yes" | "no" | null;
 
 function stepsFor(path: Path): SurveyStep[] {
-  if (path === "yes") return ["intro", "q1", "y1", "y2", "y3", "thanks"];
-  if (path === "no") return ["intro", "q1", "n1", "n2", "thanks"];
-  return ["intro", "q1"];
+  if (path === "yes") return ["intro", "cv", "q1", "y1", "y2", "y3", "thanks"];
+  if (path === "no") return ["intro", "cv", "q1", "n1", "n2", "thanks"];
+  return ["intro", "cv", "q1"];
 }
 
 function SurveySheet({ onClosed }: { onClosed: () => void }) {
@@ -150,7 +150,7 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
 
   const answer = useCallback(
     (yes: boolean) => {
-      go(2, 1, () => setPath(yes ? "yes" : "no"));
+      go(3, 1, () => setPath(yes ? "yes" : "no"));
     },
     [go],
   );
@@ -178,7 +178,7 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
   const toggle = (list: string[], set: (v: string[]) => void, key: string) =>
     set(list.includes(key) ? list.filter((k) => k !== key) : [...list, key]);
 
-  const progressTotal = path ? steps.length - 2 : 4; // q1 … last question (intro and thanks excluded)
+  const progressTotal = path ? steps.length - 2 : 5; // cv … last question (intro and thanks excluded)
   const progressDone = Math.max(0, Math.min(index, progressTotal));
 
   const entering = reducedMotion ? FadeIn.duration(150) : (dir > 0 ? FadeInRight : FadeInLeft).duration(380);
@@ -227,6 +227,21 @@ function SurveySheet({ onClosed }: { onClosed: () => void }) {
                     miss. We&apos;re thinking of showing them here in MyExamHub. What do you think?
                   </Text>
                   <PrimaryButton label="Tell us" onPress={next} />
+                </>
+              )}
+
+              {step === "cv" && (
+                <>
+                  <CvTailor />
+                  <Text style={styles.eyebrow}>Also on the way</Text>
+                  <Text style={styles.title} accessibilityRole="header">
+                    A CV that gets you noticed
+                  </Text>
+                  <Text style={styles.body}>
+                    Pick a template and our AI helps you write the rest. Found an internship you like? One tap and
+                    your CV is tailored to it.
+                  </Text>
+                  <PrimaryButton label="Sounds good" onPress={next} />
                 </>
               )}
 
@@ -493,6 +508,83 @@ function InboxToApp() {
   );
 }
 
+/**
+ * CV slide picture, on a loop: a job post flies into a CV, the AI sweeps over it,
+ * the lines that matter light up and a "Tailored" badge pops on.
+ */
+function CvTailor() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const reducedMotion = useReducedMotion();
+  const t = useSharedValue(reducedMotion ? 0.8 : 0);
+  useEffect(() => {
+    if (reducedMotion) return;
+    t.value = withRepeat(withTiming(1, { duration: 4200, easing: Easing.linear }), -1, false);
+  }, [reducedMotion, t]);
+
+  const C = Extrapolation.CLAMP;
+  const job = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0, 0.12, 0.22, 0.34], [0, 1, 1, 0], C),
+    transform: [
+      { translateX: interpolate(t.value, [0, 0.12, 0.22, 0.34], [30, 0, 0, -110], C) },
+      { translateY: interpolate(t.value, [0.22, 0.34], [0, 18], C) },
+      { scale: interpolate(t.value, [0.22, 0.34], [1, 0.55], C) },
+    ],
+  }));
+  const ai = useAnimatedStyle(() => {
+    const on = interpolate(t.value, [0.28, 0.34, 0.6, 0.66], [0, 1, 1, 0], C);
+    return { transform: [{ scale: 1 + on * 0.12 * (0.5 + 0.5 * Math.sin(t.value * 60)) }], opacity: 0.55 + on * 0.45 };
+  });
+  const sweep = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0.32, 0.36, 0.58, 0.62], [0, 1, 1, 0], C),
+    transform: [{ translateX: interpolate(t.value, [0.32, 0.62], [-40, 160], C) }],
+  }));
+  const lit = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0.48, 0.62, 0.9, 1], [0, 1, 1, 0], C),
+  }));
+  const badge = useAnimatedStyle(() => ({
+    opacity: interpolate(t.value, [0.64, 0.68, 0.9, 1], [0, 1, 1, 0], C),
+    transform: [{ scale: interpolate(t.value, [0.64, 0.72, 0.76], [0.3, 1.12, 1], C) }],
+  }));
+
+  const line = (w: number, key: string, highlight?: boolean) => (
+    <View key={key} style={[styles.cvLine, { width: w }]}>
+      {highlight ? <Animated.View style={[StyleSheet.absoluteFill, styles.cvLineLit, lit]} /> : null}
+    </View>
+  );
+
+  return (
+    <View style={styles.cvArt} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+      <View style={styles.cvDoc}>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 6 }}>
+          <View style={styles.cvAvatar} />
+          <View style={{ gap: 4 }}>
+            <View style={[styles.cvLine, { width: 64, height: 7, backgroundColor: colors.secondaryLabel }]} />
+            <View style={[styles.cvLine, { width: 44 }]} />
+          </View>
+        </View>
+        {line(118, "a", true)}
+        {line(96, "b")}
+        {line(110, "c", true)}
+        {line(84, "d")}
+        {line(102, "e")}
+        <Animated.View style={[styles.cvSweep, sweep]} />
+        <Animated.View style={[styles.cvBadge, badge]}>
+          <Ionicons name="checkmark-circle" size={14} color="#FFFFFF" />
+          <Text style={styles.cvBadgeText}>Tailored</Text>
+        </Animated.View>
+      </View>
+      <Animated.View style={[styles.cvJob, job]}>
+        <Ionicons name="briefcase" size={14} color={colors.tint} />
+        <Text style={styles.cvJobText}>Marketing intern</Text>
+      </Animated.View>
+      <Animated.View style={[styles.cvAi, ai]}>
+        <Ionicons name="sparkles" size={22} color="#FFFFFF" />
+      </Animated.View>
+    </View>
+  );
+}
+
 const TRAVEL = 170;
 
 function Envelope({ t, offset, color }: { t: SharedValue<number>; offset: number; color: string }) {
@@ -729,6 +821,72 @@ const makeStyles = (colors: Colors, type: TextStyles) =>
     },
     tileText: { fontSize: 19, lineHeight: 23, fontWeight: "700", letterSpacing: -0.2 },
     art: { height: 130, justifyContent: "center", marginBottom: 4 },
+    eyebrow: { fontSize: 13, fontWeight: "600", letterSpacing: 0.6, textTransform: "uppercase", color: colors.tint },
+    cvArt: { height: 150, maxWidth: 340, marginBottom: 2 },
+    cvDoc: {
+      position: "absolute",
+      left: 8,
+      top: 0,
+      width: 150,
+      height: 150,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      backgroundColor: colors.cell,
+      padding: 12,
+      gap: 7,
+      overflow: "hidden",
+      shadowColor: "#000000",
+      shadowOpacity: 0.1,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 4 },
+      elevation: 3,
+    },
+    cvAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.tintSoft },
+    cvLine: { height: 6, borderRadius: 3, backgroundColor: colors.fill, overflow: "hidden" },
+    cvLineLit: { backgroundColor: colors.tint, borderRadius: 3 },
+    cvSweep: { position: "absolute", top: 0, bottom: 0, width: 36, backgroundColor: colors.tintSoft },
+    cvBadge: {
+      position: "absolute",
+      right: 8,
+      bottom: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 4,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 10,
+      backgroundColor: colors.success,
+    },
+    cvBadgeText: { fontSize: 12, fontWeight: "700", color: "#FFFFFF" },
+    cvJob: {
+      position: "absolute",
+      right: 0,
+      top: 18,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 14,
+      backgroundColor: colors.cell,
+      shadowColor: "#000000",
+      shadowOpacity: 0.08,
+      shadowRadius: 8,
+      shadowOffset: { width: 0, height: 3 },
+      elevation: 2,
+    },
+    cvJobText: { fontSize: 14, fontWeight: "600", color: colors.label },
+    cvAi: {
+      position: "absolute",
+      right: 56,
+      top: 82,
+      width: 48,
+      height: 48,
+      borderRadius: 24,
+      backgroundColor: colors.tint,
+      alignItems: "center",
+      justifyContent: "center",
+    },
     artInbox: {
       position: "absolute",
       left: 8,

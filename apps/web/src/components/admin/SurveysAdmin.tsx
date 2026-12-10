@@ -6,6 +6,7 @@ import { ApiError, getSurveyResults, type SurveyCounts, type SurveyResults } fro
 
 const STEP_LABEL: Record<string, string> = {
   intro: "Intro",
+  cv: "CV builder preview",
   q1: "Main question",
   y1: "What kinds (yes)",
   y2: "How to notify (yes)",

@@ -479,6 +479,146 @@ html.dark .oss {
   }
 }
 
+/* CV slide picture: job post → CV, AI sweep, lines light up, "Tailored" badge (4.2s loop) */
+.oss-eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--oss-tint);
+}
+.oss-cv {
+  position: relative;
+  height: 150px;
+  max-width: 340px;
+  overflow: hidden;
+  margin-bottom: 2px;
+}
+.oss-cv-doc {
+  position: absolute;
+  left: 8px;
+  top: 0;
+  width: 150px;
+  height: 150px;
+  box-sizing: border-box;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 14px;
+  background: var(--oss-cell);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+}
+.oss-cv-avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--oss-tint-soft);
+}
+.oss-cv-line {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--oss-fill);
+  overflow: hidden;
+}
+.oss-cv-lit {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: var(--oss-tint);
+  animation: oss-cv-lit 4.2s linear infinite;
+}
+.oss-cv-sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 36px;
+  background: var(--oss-tint-soft);
+  animation: oss-cv-sweep 4.2s linear infinite;
+}
+.oss-cv-badge {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: var(--oss-success);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  animation: oss-cv-badge 4.2s linear infinite;
+}
+.oss-cv-job {
+  position: absolute;
+  right: 0;
+  top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: var(--oss-cell);
+  color: var(--oss-label);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+  animation: oss-cv-job 4.2s linear infinite;
+}
+.oss-cv-ai {
+  position: absolute;
+  right: 56px;
+  top: 82px;
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: var(--oss-tint);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: oss-cv-ai 4.2s ease-in-out infinite;
+}
+@keyframes oss-cv-job {
+  0% { opacity: 0; transform: translateX(30px); }
+  12%, 22% { opacity: 1; transform: none; }
+  34%, 100% { opacity: 0; transform: translate(-110px, 18px) scale(0.55); }
+}
+@keyframes oss-cv-sweep {
+  0%, 32% { opacity: 0; transform: translateX(-40px); }
+  36% { opacity: 1; }
+  58% { opacity: 1; }
+  62%, 100% { opacity: 0; transform: translateX(160px); }
+}
+@keyframes oss-cv-lit {
+  0%, 48% { opacity: 0; }
+  62%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes oss-cv-badge {
+  0%, 64% { opacity: 0; transform: scale(0.3); }
+  68% { opacity: 1; }
+  72% { transform: scale(1.12); }
+  76%, 90% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+@keyframes oss-cv-ai {
+  0%, 28% { opacity: 0.6; transform: scale(1); }
+  38% { opacity: 1; transform: scale(1.12); }
+  46% { transform: scale(1); }
+  54% { transform: scale(1.12); }
+  62% { opacity: 1; transform: scale(1); }
+  70%, 100% { opacity: 0.6; transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .oss *,
   .oss {
@@ -486,8 +626,15 @@ html.dark .oss {
     animation-iteration-count: 1 !important;
     transition-duration: 150ms !important;
   }
-  .oss-env {
+  .oss-env,
+  .oss-cv-job,
+  .oss-cv-sweep {
     display: none;
+  }
+  .oss-cv-lit,
+  .oss-cv-badge {
+    animation: none !important;
+    opacity: 1;
   }
   .oss-panel[data-closed] {
     transform: none;

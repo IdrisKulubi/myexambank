@@ -12,7 +12,7 @@ import { apiFetch } from "./api";
 
 export const SURVEY_KEY = "opportunities_v1";
 
-export type SurveyStep = "intro" | "q1" | "y1" | "y2" | "y3" | "n1" | "n2" | "thanks";
+export type SurveyStep = "intro" | "cv" | "q1" | "y1" | "y2" | "y3" | "n1" | "n2" | "thanks";
 
 export const KINDS = [
   { key: "internships", label: "Internships" },

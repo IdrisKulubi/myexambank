@@ -65,7 +65,9 @@ export async function ensureOfflineCopy(p: Paper): Promise<File> {
   const temp = new File(offlineDir(), `${p.id}.part`);
   if (temp.exists) temp.delete();
   const done = await File.downloadFileAsync(url, temp, { idempotent: true });
-  done.move(target);
+  // move/copy are async in this expo-file-system version: await them, or the
+  // file isn't there yet when we hand it to the share sheet.
+  await done.move(target);
   return target;
 }
 
@@ -85,7 +87,7 @@ export async function openOfflineCopy(file: File, p: Paper) {
   if (!dir.exists) dir.create({ intermediates: true, idempotent: true });
   const named = new File(dir, pdfFileName(p));
   if (named.exists) named.delete();
-  file.copy(named);
+  await file.copy(named);
   await Sharing.shareAsync(named.uri, {
     mimeType: "application/pdf",
     UTI: "com.adobe.pdf",

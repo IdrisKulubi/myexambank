@@ -15,6 +15,7 @@ import { type Href, Stack, useRouter } from "expo-router";
 import { authClient } from "../lib/auth-client";
 import { listPapers, searchWithFacets, type PaperFilters } from "../lib/api";
 import { LIBRARY_TOTALS } from "../lib/demo-papers";
+import { sortTitle } from "../lib/paper-sort";
 import type { Paper } from "../lib/types";
 import PaperRow from "../components/PaperRow";
 import FilterBar from "../components/FilterBar";
@@ -268,12 +269,21 @@ export default function PapersHomeScreen() {
   const query = useDebounced(search.trim());
   const online = useIsOnline();
   const filtering = Boolean(filters.kind || filters.year !== undefined || filters.prefix);
-  const searching = !!query || filtering;
+  // A chosen order swaps the paged "Latest papers" list for a sorted result list.
+  const searching = !!query || filtering || !!filters.sort;
 
   // One request gives the results and the chip counts. With no query or filter it
   // only fetches the counts (limit 1); the "Latest papers" list below pages itself.
   const results = useQuery({
-    queryKey: ["papers", "search", query, filters.kind ?? null, filters.year ?? null, filters.prefix ?? null],
+    queryKey: [
+      "papers",
+      "search",
+      query,
+      filters.kind ?? null,
+      filters.year ?? null,
+      filters.prefix ?? null,
+      filters.sort ?? null,
+    ],
     queryFn: () => searchWithFacets({ q: query || undefined, ...filters, limit: searching ? 50 : 1 }),
     placeholderData: keepPreviousData, // chips and list stay put while the next answer loads
     enabled: online || searching,
@@ -321,11 +331,11 @@ export default function PapersHomeScreen() {
   );
 
   const resultDetail = found
-    ? `${found.length}${found.length === 50 ? "+" : ""} ${found.length === 1 ? "paper" : "papers"}${query ? ` for “${query}”` : ""}${query && filterLabel ? ` · ${filterLabel}` : ""}`
+    ? `${found.length}${found.length === 50 ? "+" : ""} ${found.length === 1 ? "paper" : "papers"}${query ? ` for “${query}”` : ""}${query && filterLabel ? ` · ${filterLabel}` : ""}${filters.sort ? ` · ${sortTitle(filters.sort)}` : ""}`
     : undefined;
   const header = searching ? (
     <SectionTitle
-      title={query ? "Results" : filterLabel}
+      title={query ? "Results" : filterLabel || "All papers"}
       detail={offlineSearch ? `${localMatches.length} saved on this phone` : resultDetail}
     />
   ) : (
@@ -372,7 +382,7 @@ export default function PapersHomeScreen() {
             ? "Try removing a filter."
             : "Try the course code, like BCM 2206, or part of the course name."
         }
-        action={filtering ? { label: "Clear filters", onPress: () => setFilters({}) } : undefined}
+        action={filtering ? { label: "Clear filters", onPress: () => setFilters({ sort: filters.sort }) } : undefined}
       />
     );
 
@@ -429,6 +439,7 @@ export default function PapersHomeScreen() {
                 facets={results.data?.facets}
                 unavailable={!results.isFetching && !results.data?.facets}
                 filters={filters}
+                searching={!!query}
                 onChange={setFilters}
               />
             ) : null}

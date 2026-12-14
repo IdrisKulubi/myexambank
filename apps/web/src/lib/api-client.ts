@@ -90,10 +90,14 @@ export type SearchFacets = {
   prefix: FacetCount<string>[];
 };
 
+/** Result order; left out = best match when searching, newest otherwise. */
+export type PaperSort = "newest" | "oldest" | "added" | "az";
+
 export type PaperFilters = {
   prefix?: string;
   year?: number;
   kind?: Paper["kind"];
+  sort?: PaperSort;
 };
 
 export function searchPapers(

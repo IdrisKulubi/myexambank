@@ -19,6 +19,11 @@ const querySchema = z.object({
     .optional(),
   year: z.coerce.number().int().min(1900).max(2100).optional(),
   kind: z.enum(["exam", "cat", "other"]).optional(),
+  /**
+   * Result order. Left out: best match when there's a query, newest otherwise.
+   * newest/oldest = year the paper was sat; added = newest uploads; az = course code.
+   */
+  sort: z.enum(["newest", "oldest", "added", "az"]).optional(),
   limit: z.coerce.number().int().min(1).max(50).default(50),
   /** "1" also returns counts per type, year and programme for the filter chips. */
   facets: z.enum(["0", "1"]).optional(),
@@ -49,7 +54,7 @@ function prefixTsQuery(q: string): string | null {
 
 /**
  * Public (see /api/papers).
- * GET /api/papers/search?q=&kind=&year=&prefix=&facets=1
+ * GET /api/papers/search?q=&kind=&year=&prefix=&sort=&facets=1
  * With no q and no filters it returns the newest papers (and facets for the whole library).
  */
 export async function GET(req: Request) {
@@ -59,24 +64,43 @@ export async function GET(req: Request) {
     prefix: sp.get("prefix") || undefined,
     year: sp.get("year") || undefined,
     kind: sp.get("kind") || undefined,
+    sort: sp.get("sort") || undefined,
     limit: sp.get("limit") || undefined,
     facets: sp.get("facets") || undefined,
   });
   if (!parsed.success) return badRequest(parsed.error);
   const params = parsed.data;
-  const { q, prefix, year, kind, limit, facets } = params;
+  const { q, prefix, year, kind, sort, limit, facets } = params;
 
   // Same query => same answer for everyone, so keep it briefly (Redis) and let
   // the CDN keep it too. The no-filter facet counts are the hottest and slowest.
   const unfiltered = !q && !prefix && year === undefined && !kind;
-  const key = `search:${JSON.stringify([q, prefix ?? null, year ?? null, kind ?? null, limit, facets ?? "0"])}`;
+  const key = `search:${JSON.stringify([q, prefix ?? null, year ?? null, kind ?? null, sort ?? null, limit, facets ?? "0"])}`;
   const body = await cached(key, unfiltered ? 300 : 60, () => runSearch(params));
   return cachedJson(body, unfiltered ? 300 : 60);
 }
 
 type SearchParams = z.infer<typeof querySchema>;
 
-async function runSearch({ q, prefix, year, kind, limit, facets }: SearchParams) {
+function orderFor(sort: SearchParams["sort"], score: SQL<number> | undefined): SQL[] {
+  const newestYear = sql`${papers.year} desc nulls last`;
+  const relevance = score ? [desc(score)] : [];
+  switch (sort) {
+    case "oldest":
+      return [sql`${papers.year} asc nulls last`, ...relevance, desc(papers.createdAt)];
+    case "added":
+      return [desc(papers.createdAt), ...relevance];
+    case "az":
+      return [sql`${papers.courseCode} asc nulls last`, newestYear, ...relevance];
+    case "newest":
+      return [newestYear, ...relevance, desc(papers.createdAt)];
+    default:
+      // Best match first when searching; newest otherwise.
+      return [...relevance, newestYear, desc(papers.createdAt)];
+  }
+}
+
+async function runSearch({ q, prefix, year, kind, sort, limit, facets }: SearchParams) {
   let match: SQL | undefined;
   let score: SQL<number> | undefined;
   if (q) {
@@ -114,12 +138,7 @@ async function runSearch({ q, prefix, year, kind, limit, facets }: SearchParams)
     .select(paperColumns)
     .from(papers)
     .where(where(byPrefix, byYear, byKind))
-    .orderBy(
-      ...(score ? [desc(score)] : []),
-      sql`${papers.year} desc nulls last`,
-      desc(papers.createdAt),
-      asc(papers.id),
-    )
+    .orderBy(...orderFor(sort, score), asc(papers.id))
     .limit(limit);
 
   if (facets !== "1") {

@@ -216,10 +216,14 @@ export function listPapers(cursor?: string | null, limit = 30) {
   );
 }
 
+/** Result order; left out = best match when searching, newest otherwise. */
+export type PaperSort = "newest" | "oldest" | "added" | "az";
+
 export type PaperFilters = {
   prefix?: string;
   year?: number;
   kind?: PaperKind;
+  sort?: PaperSort;
 };
 
 export type SearchParams = PaperFilters & {
@@ -234,17 +238,17 @@ export type SearchFacets = {
   prefix: FacetCount<string>[];
 };
 
-export async function searchPapers({ q, prefix, year, kind, limit }: SearchParams) {
+export async function searchPapers({ q, prefix, year, kind, sort, limit }: SearchParams) {
   const { papers } = await apiFetch<{ papers: Paper[] }>(
-    `/api/papers/search${qs({ q, prefix, year, kind, limit })}`,
+    `/api/papers/search${qs({ q, prefix, year, kind, sort, limit })}`,
   );
   return papers;
 }
 
 /** Search (q optional) plus counts per type, year and programme for the filter chips. */
-export function searchWithFacets({ q, prefix, year, kind, limit }: SearchParams) {
+export function searchWithFacets({ q, prefix, year, kind, sort, limit }: SearchParams) {
   return apiFetch<{ papers: Paper[]; facets: SearchFacets }>(
-    `/api/papers/search${qs({ q, prefix, year, kind, limit, facets: 1 })}`,
+    `/api/papers/search${qs({ q, prefix, year, kind, sort, limit, facets: 1 })}`,
   );
 }
 

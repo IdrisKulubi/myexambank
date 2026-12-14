@@ -2,8 +2,23 @@
 
 import { useState } from "react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import { Check, ChevronDown, Search, SlidersHorizontal, X, XCircle } from "lucide-react";
-import type { PaperFilters, SearchFacets } from "@/lib/api-client";
+import {
+  ArrowDownAZ,
+  ArrowUpDown,
+  CalendarArrowDown,
+  CalendarArrowUp,
+  Check,
+  ChevronDown,
+  CloudUpload,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  X,
+  XCircle,
+  type LucideIcon,
+} from "lucide-react";
+import type { PaperFilters, PaperSort, SearchFacets } from "@/lib/api-client";
+import { BEST_MATCH, SORT_OPTIONS, sortLabel } from "@/lib/paper-sort";
 import { rememberSubject, useRecentSubjects } from "@/lib/recent-subjects";
 import FadeScroll from "@/components/common/FadeScroll";
 
@@ -17,11 +32,13 @@ import FadeScroll from "@/components/common/FadeScroll";
  *  - Counts come from the server with the other filters applied, so every option
  *    shows how many papers it leads to and dead ends never appear.
  *  - "Subject" = the letters at the start of a course code (BBT in BBT 3101).
+ *  - Sort sits apart at the end of the row: it orders the list rather than
+ *    narrowing it, so it never fills blue, and Clear leaves it alone.
  */
 
 // A flex column capped to the space Headless UI measures below the pill, so only the list inside scrolls.
 const PANEL =
-  "z-40 flex max-h-[min(560px,var(--anchor-max-height,560px))] w-[min(360px,calc(100vw-32px))] flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.35)] transition duration-150 ease-out [--anchor-gap:8px] [--anchor-padding:16px] focus:outline-hidden data-closed:-translate-y-1 data-closed:scale-[0.98] data-closed:opacity-0";
+  "z-40 flex max-h-[min(560px,var(--anchor-max-height,560px))] flex-col overflow-hidden rounded-2xl border border-[#EAECF0] bg-white p-4 shadow-[0_24px_60px_-20px_rgba(16,24,40,0.35)] transition duration-150 ease-out [--anchor-gap:8px] [--anchor-padding:16px] focus:outline-hidden data-closed:-translate-y-1 data-closed:scale-[0.98] data-closed:opacity-0";
 
 const PILL_BASE =
   "inline-flex h-10 items-center gap-1.5 rounded-full border font-montserrat text-[15px] font-semibold transition-[transform,background-color,border-color,color] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -85,7 +102,7 @@ function PopoverPill({
           </button>
         )}
       </span>
-      <PopoverPanel transition anchor="bottom start" className={PANEL}>
+      <PopoverPanel transition anchor="bottom start" className={`${PANEL} w-[min(360px,calc(100vw-32px))] origin-top-left`}>
         {({ close }) => <>{children(close)}</>}
       </PopoverPanel>
     </Popover>
@@ -254,16 +271,144 @@ function YearPanel({
   );
 }
 
+const SORT_ICON: Record<PaperSort | "best", LucideIcon> = {
+  best: Sparkles,
+  newest: CalendarArrowDown,
+  oldest: CalendarArrowUp,
+  added: CloudUpload,
+  az: ArrowDownAZ,
+};
+
+/** One choice in the Sort menu: icon tile, title, a line on what it does, and a check. */
+function SortRow({
+  icon: Icon,
+  title,
+  subtitle,
+  selected,
+  onPick,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle: string;
+  selected: boolean;
+  onPick: () => void;
+}) {
+  return (
+    <li>
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked={selected}
+        onClick={onPick}
+        className="group flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-gray-50 focus-visible:bg-gray-50 focus-visible:outline-hidden"
+      >
+        <span
+          className={`grid h-9 w-9 shrink-0 place-items-center rounded-[10px] transition-[transform,background-color,color] duration-150 group-active:scale-[0.92] ${
+            selected ? "bg-primary text-white" : "bg-gray-100 text-gray-600"
+          }`}
+        >
+          <Icon className="h-[18px] w-[18px]" aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-montserrat text-[15px] font-semibold tracking-[-0.01em] text-gray-900">{title}</span>
+          <span className="block text-[13px] leading-snug text-gray-500">{subtitle}</span>
+        </span>
+        <span className="w-5 shrink-0">
+          {selected && <Check className="h-5 w-5 text-primary" aria-label="Selected" />}
+        </span>
+      </button>
+    </li>
+  );
+}
+
+/**
+ * Sort ⌄ — a pull-down anchored to its pill's right edge (it sits at the end of
+ * the row), with the current order always visible on the pill itself.
+ */
+function SortPill({
+  sort,
+  searching,
+  onPick,
+}: {
+  sort: PaperSort | undefined;
+  /** There's a search query, so "Best match" is the default order. */
+  searching: boolean;
+  onPick: (sort: PaperSort | undefined) => void;
+}) {
+  const chosen = sort !== undefined && !(sort === "newest" && !searching);
+  const current = sortLabel(sort, searching);
+  return (
+    <Popover className="relative ml-auto shrink-0">
+      <PopoverButton
+        aria-label={`Sort by: ${current}`}
+        className={`${PILL_BASE} bg-white pr-3 pl-3.5 data-open:border-primary/40 ${
+          chosen ? "border-primary/40 text-primary" : "border-[#EAECF0] text-gray-900 hover:border-primary/40"
+        }`}
+      >
+        <ArrowUpDown className={`h-4 w-4 ${chosen ? "text-primary" : "text-gray-400"}`} aria-hidden="true" />
+        <span className="font-medium text-gray-500">Sort:</span>
+        {current}
+        <ChevronDown
+          className="h-4 w-4 text-gray-400 transition-transform duration-200 ease-out in-data-open:rotate-180"
+          aria-hidden="true"
+        />
+      </PopoverButton>
+      <PopoverPanel
+        transition
+        anchor="bottom end"
+        className={`${PANEL} w-[min(320px,calc(100vw-32px))] origin-top-right p-2`}
+      >
+        {({ close }) => {
+          const pick = (next: PaperSort | undefined) => {
+            onPick(next);
+            close();
+          };
+          return (
+            <>
+              <p className="px-3 pt-2 pb-1.5 text-xs font-medium tracking-wide text-gray-500">SORT BY</p>
+              <ul role="menu" aria-label="Sort by" className="flex flex-col">
+                {searching && (
+                  <SortRow
+                    icon={SORT_ICON.best}
+                    title={BEST_MATCH.title}
+                    subtitle={BEST_MATCH.subtitle}
+                    selected={!sort}
+                    onPick={() => pick(undefined)}
+                  />
+                )}
+                {SORT_OPTIONS.map((o) => (
+                  <SortRow
+                    key={o.value}
+                    icon={SORT_ICON[o.value]}
+                    title={o.title}
+                    subtitle={o.subtitle}
+                    selected={sort === o.value || (!sort && !searching && o.value === "newest")}
+                    // Newest is already the order when nothing is typed: keep the link clean.
+                    onPick={() => pick(o.value === "newest" && !searching ? undefined : o.value)}
+                  />
+                ))}
+              </ul>
+            </>
+          );
+        }}
+      </PopoverPanel>
+    </Popover>
+  );
+}
+
 export default function FilterBar({
   facets,
   loading,
   filters,
+  searching,
   onChange,
 }: {
   facets: SearchFacets | null;
   /** A request for the counts is in flight. */
   loading: boolean;
   filters: PaperFilters;
+  /** A search query is typed (adds "Best match" to Sort). */
+  searching: boolean;
   onChange: (next: PaperFilters) => void;
 }) {
   const set = (patch: PaperFilters) => onChange({ ...filters, ...patch });
@@ -323,13 +468,14 @@ export default function FilterBar({
       {active && (
         <button
           type="button"
-          onClick={() => onChange({})}
+          onClick={() => onChange({ sort: filters.sort })}
           className="inline-flex items-center gap-1 px-2 font-montserrat text-[15px] font-semibold text-primary hover:underline"
         >
           <X className="h-4 w-4" aria-hidden="true" />
           Clear
         </button>
       )}
+      <SortPill sort={filters.sort} searching={searching} onPick={(sort) => set({ sort })} />
     </div>
   );
 }

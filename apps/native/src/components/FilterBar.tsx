@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import {
   Modal,
   Platform,
@@ -11,7 +11,10 @@ import {
   View,
 } from "react-native";
 import { Feather, Ionicons } from "@expo/vector-icons";
-import type { PaperFilters, SearchFacets } from "../lib/api";
+import type { PaperFilters, PaperSort, SearchFacets } from "../lib/api";
+import { sortLabel } from "../lib/paper-sort";
+import SortMenu from "./SortMenu";
+import type { AnchorRect } from "./AddMenu";
 import { rememberSubject, useRecentSubjects } from "../lib/recent-subjects";
 import LogoLoader from "./LogoLoader";
 import FadingScrollBox from "./FadingScrollBox";
@@ -30,6 +33,9 @@ import { useTheme, useThemedStyles } from "../theme/ThemeProvider";
  *    shows exactly how many papers it leads to, and dead ends never appear.
  *  - "Subject" is the letters at the start of a course code (BBT in BBT 3101).
  *    Students' units span several (BBT, ICS, MAT…), so recent picks sit on top.
+ *  - Sort sits at the end of the row and opens a pull-down (SortMenu). It
+ *    orders the list rather than narrowing it, so it never fills with the tint
+ *    and Clear leaves it alone; its pill always names the current order.
  */
 
 const ANDROID_TOP = Platform.OS === "android" ? (StatusBar.currentHeight ?? 0) : 0;
@@ -99,6 +105,45 @@ function Toggle({ label, on, count, onPress }: { label: string; on: boolean; cou
     >
       <Text style={[styles.pillText, on && styles.pillTextSet]}>{label}</Text>
       {count !== undefined ? <Text style={[styles.pillCount, on && { color: "rgba(255,255,255,0.8)" }]}>{count}</Text> : null}
+    </Pressable>
+  );
+}
+
+/** "⇅ Newest ⌄" — opens the Sort pull-down from where it sits. */
+function SortPill({
+  sort,
+  searching,
+  onOpen,
+}: {
+  sort: PaperSort | undefined;
+  searching: boolean;
+  onOpen: (rect: AnchorRect) => void;
+}) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
+  const ref = useRef<React.ComponentRef<typeof Pressable>>(null);
+  const chosen = sort !== undefined && !(sort === "newest" && !searching);
+  const current = sortLabel(sort, searching);
+  return (
+    <Pressable
+      ref={ref}
+      onPress={() => ref.current?.measureInWindow((x, y, width, height) => onOpen({ x, y, width, height }))}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityLabel={`Sort by: ${current}`}
+      accessibilityHint="Opens a menu to change the order"
+      style={({ pressed }) => [
+        styles.pill,
+        styles.pillMain,
+        chosen && { borderColor: colors.tint },
+        pressed && { opacity: 0.55, transform: [{ scale: 0.97 }] },
+      ]}
+    >
+      <Ionicons name="swap-vertical" size={15} color={chosen ? colors.tint : colors.secondaryLabel} />
+      <Text style={[styles.pillText, chosen && { color: colors.tint }]} numberOfLines={1}>
+        {current}
+      </Text>
+      <Feather name="chevron-down" size={15} color={chosen ? colors.tint : colors.secondaryLabel} />
     </Pressable>
   );
 }
@@ -391,17 +436,21 @@ export default function FilterBar({
   facets,
   unavailable = false,
   filters,
+  searching = false,
   onChange,
 }: {
   facets: SearchFacets | undefined;
   /** The counts failed to load (offline, or a server without filter support). */
   unavailable?: boolean;
   filters: PaperFilters;
+  /** A search query is typed (adds "Best match" to Sort). */
+  searching?: boolean;
   onChange: (next: PaperFilters) => void;
 }) {
   const { colors, type } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const [sheet, setSheet] = useState<Sheet>(null);
+  const [sortAnchor, setSortAnchor] = useState<AnchorRect | null>(null);
   const set = (patch: PaperFilters) => onChange({ ...filters, ...patch });
   const cats = facets?.kind.find((k) => k.value === "cat")?.count;
   const showCats = !!filters.kind || (cats ?? 0) > 0;
@@ -441,7 +490,7 @@ export default function FilterBar({
         ) : null}
         {active ? (
           <Pressable
-            onPress={() => onChange({})}
+            onPress={() => onChange({ sort: filters.sort })}
             hitSlop={8}
             accessibilityRole="button"
             style={({ pressed }) => [{ paddingHorizontal: 6 }, pressed && { opacity: 0.5 }]}
@@ -449,7 +498,18 @@ export default function FilterBar({
             <Text style={[type.subheadline, { color: colors.tint, fontWeight: "600" }]}>Clear</Text>
           </Pressable>
         ) : null}
+        {/* Pushes Sort to the far end when the row has room; it just scrolls on when it doesn't. */}
+        <View style={{ flexGrow: 1 }} />
+        <SortPill sort={filters.sort} searching={searching} onOpen={setSortAnchor} />
       </ScrollView>
+
+      <SortMenu
+        anchor={sortAnchor}
+        sort={filters.sort}
+        searching={searching}
+        onPick={(sort) => set({ sort })}
+        onClose={() => setSortAnchor(null)}
+      />
 
       <SubjectSheet
         visible={sheet === "subject"}
@@ -473,7 +533,7 @@ export default function FilterBar({
 
 const makeStyles = (colors: Colors, type: TextStyles) =>
   StyleSheet.create({
-    bar: { paddingHorizontal: grouped.inset, paddingTop: 2, paddingBottom: 10, gap: 8, alignItems: "center" },
+    bar: { flexGrow: 1, paddingHorizontal: grouped.inset, paddingTop: 2, paddingBottom: 10, gap: 8, alignItems: "center" },
     pill: {
       flexDirection: "row",
       alignItems: "center",

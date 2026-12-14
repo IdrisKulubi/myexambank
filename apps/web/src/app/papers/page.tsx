@@ -4,6 +4,7 @@ import Header from "@/components/Header";
 import AppBanner from "@/components/app/AppBanner";
 import PapersBrowser, { type BrowserInitial } from "@/components/papers/PapersBrowser";
 import { pageMetadata } from "@/lib/seo";
+import { isSort } from "@/lib/paper-sort";
 
 // Filtered views (?q=, ?year=…) all point their canonical at /papers.
 export const metadata: Metadata = pageMetadata({
@@ -15,7 +16,7 @@ export const metadata: Metadata = pageMetadata({
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
-/** Reads ?q=&kind=&year=&prefix= so shared or reloaded filter links open as they were. */
+/** Reads ?q=&kind=&year=&prefix=&sort= so shared or reloaded filter links open as they were. */
 function initialFrom(sp: SearchParams): BrowserInitial {
   const one = (k: string) => {
     const v = sp[k];
@@ -24,11 +25,13 @@ function initialFrom(sp: SearchParams): BrowserInitial {
   const kind = one("kind");
   const year = Number(one("year"));
   const prefix = one("prefix");
+  const sort = one("sort");
   return {
     q: one("q") || undefined,
     kind: kind === "exam" || kind === "cat" || kind === "other" ? kind : undefined,
     year: Number.isInteger(year) && year > 1900 && year < 2100 ? year : undefined,
     prefix: prefix && /^[A-Za-z]{1,10}$/.test(prefix) ? prefix.toUpperCase() : undefined,
+    sort: isSort(sort) ? sort : undefined,
   };
 }
 

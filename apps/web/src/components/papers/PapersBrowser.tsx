@@ -12,6 +12,7 @@ import {
 import PaperRow from "./PaperRow";
 import LogoLoader from "@/components/common/LogoLoader";
 import FilterBar from "./FilterBar";
+import { sortTitle } from "@/lib/paper-sort";
 
 const PAGE_SIZE = 30;
 const RESULT_LIMIT = 50;
@@ -60,8 +61,9 @@ const KIND_TITLE: Record<Paper["kind"], string> = { exam: "Exams", cat: "CATs", 
 
 function describe(q: string, f: PaperFilters): string {
   const parts = [f.prefix, f.kind ? KIND_TITLE[f.kind] : null, f.year ? String(f.year) : null].filter(Boolean);
-  if (q) return parts.length ? `Results for “${q}” · ${parts.join(" · ")}` : `Results for “${q}”`;
-  return parts.join(" · ");
+  const order = f.sort ? ` · ${sortTitle(f.sort)}` : "";
+  if (q) return (parts.length ? `Results for “${q}” · ${parts.join(" · ")}` : `Results for “${q}”`) + order;
+  return (parts.length ? parts.join(" · ") : "All papers") + order;
 }
 
 function Results({
@@ -96,7 +98,7 @@ function Results({
           </ul>
           {papers && papers.length >= RESULT_LIMIT && (
             <p className="border-t border-[#EAECF0] px-6 py-3 text-center text-sm text-gray-500">
-              Showing the top {RESULT_LIMIT}. Pick a subject or year to narrow it down.
+              Showing the first {RESULT_LIMIT}. Pick a subject or year to narrow it down.
             </p>
           )}
         </>
@@ -195,6 +197,7 @@ function syncUrl(q: string, f: PaperFilters) {
   if (f.kind) params.set("kind", f.kind);
   if (f.year) params.set("year", String(f.year));
   if (f.prefix) params.set("prefix", f.prefix);
+  if (f.sort) params.set("sort", f.sort);
   const qs = params.toString();
   const url = `${window.location.pathname}${qs ? `?${qs}` : ""}`;
   if (url !== `${window.location.pathname}${window.location.search}`) {
@@ -208,10 +211,14 @@ export default function PapersBrowser({ initial = {} }: { initial?: BrowserIniti
     kind: initial.kind,
     year: initial.year,
     prefix: initial.prefix,
+    sort: initial.sort,
   });
   const debounced = useDebounced(query.trim(), 300);
-  const active = Boolean(debounced || filters.kind || filters.year !== undefined || filters.prefix);
-  const key = JSON.stringify([debounced, filters.kind, filters.year, filters.prefix]);
+  // A chosen order also swaps the paged "Latest papers" list for a sorted one.
+  const active = Boolean(
+    debounced || filters.kind || filters.year !== undefined || filters.prefix || filters.sort,
+  );
+  const key = JSON.stringify([debounced, filters.kind, filters.year, filters.prefix, filters.sort]);
 
   const [result, setResult] = useState<{
     key: string;
@@ -276,7 +283,13 @@ export default function PapersBrowser({ initial = {} }: { initial?: BrowserIniti
         )}
       </div>
 
-      <FilterBar facets={facets} loading={loading} filters={filters} onChange={setFilters} />
+      <FilterBar
+        facets={facets}
+        loading={loading}
+        filters={filters}
+        searching={!!debounced}
+        onChange={setFilters}
+      />
 
       {active && (
         <Results
